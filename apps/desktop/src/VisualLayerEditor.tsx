@@ -2,6 +2,7 @@ import {useEffect,useState,useRef,type FormEvent} from "react";
 import {ArrowLeft,Layers,Plus,Trash2,Eye,EyeOff,Save,Undo2,Redo2} from "lucide-react";
 import {assetImageUrl,type Asset} from "./assetsApi";
 import LayerTimeline from "./LayerTimeline";
+import AnimationPlanner from "./AnimationPlanner";
 import DraggableLayerPreview from "./DraggableLayerPreview";
 import {interpolateKeyframes} from "./animationInterpolation";
 import {buildMotionPreset,type MotionPreset} from "./motionPresets";
@@ -309,6 +310,7 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
  function numeric(key:"layer_order"|"position_x"|"position_y"|"scale"|"rotation"|"opacity",value:number){
   setDraft(previous=>previous?{...previous,[key]:value}:previous);
  }
+ const plannerLayer = layers.find(layer => layer.id === selected);
  return <section className="vl-workspace">
   <header className="vl-header">
    <div><button className="secondary-action" type="button" onClick={onBack}><ArrowLeft size={15}/> Back to storyboard</button>
@@ -385,6 +387,10 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
      <p className="vl-note vl-conflict-help">{presetConflict==="preserve"?"Existing animation is untouched. Both endpoints must be free.":presetConflict==="update"?"Only matching start and end frames are updated; other keyframes stay unchanged.":"All keyframes between the start and end frames will be removed after confirmation."}</p>
      <button type="button" className="primary-action" disabled={busy||holdFrames<2} onClick={()=>void applyPreset()}>Apply motion preset</button>
     </section>}
+    {plannerLayer && <AnimationPlanner
+      key={JSON.stringify([scope.projectId, scope.seasonId, scope.episodeId, scope.sceneId, scope.shotId, scope.frameId, plannerLayer.id])}
+      scope={scope} layer={plannerLayer} holdFrames={holdFrames} playhead={playhead} busy={busy || playing}
+    />}
     {selected&&<section className="ak-panel vl-keyframe-panel">
      <div className="ak-section-head"><div><span className="eyebrow">INDEPENDENT ANIMATION</span><h3>Layer keyframes</h3></div>
       <button type="button" className="secondary-action" disabled={busy||points.length>=holdFrames} onClick={addPoint}><Plus size={14}/> Add keyframe</button></div>

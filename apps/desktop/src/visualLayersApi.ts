@@ -1,4 +1,10 @@
-import type {KeyframeScope} from "./animationKeyframesApi";
+import type {KeyframeInput, KeyframeScope} from "./animationKeyframesApi";
+
+export type AnimationPlan = {
+  source: "deterministic";
+  context: { layer_id: string; hold_frames: number; initial: KeyframeInput };
+  keyframes: KeyframeInput[];
+};
 
 export type VisualLayer = {
   id:string; storyboard_frame_id:string; asset_id:string; name:string;
@@ -39,3 +45,9 @@ export const updateVisualLayer=(s:KeyframeScope,id:string,data:Partial<VisualLay
   request<VisualLayer>(endpoint(s)+"/"+encodeURIComponent(id),"PATCH",data);
 export const deleteVisualLayer=(s:KeyframeScope,id:string)=>
   request<void>(endpoint(s)+"/"+encodeURIComponent(id),"DELETE");
+
+export const proposeAnimationPlan = (scope: KeyframeScope, layerId: string, instruction: string, startFrame: number) =>
+  request<AnimationPlan>(endpoint(scope) + "/" + encodeURIComponent(layerId) + "/animation-plans", "POST", {
+    instruction,
+    start_frame: startFrame,
+  });
