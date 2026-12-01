@@ -1,7 +1,14 @@
 """v0.17 visual layer API ownership, ordering and validation."""
+import json
+import shutil
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from threading import Barrier
+
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -53,7 +60,7 @@ def test_visual_layers_scoped_crud(tmp_path):
 @pytest.fixture
 def layer_client(tmp_path):
     app=create_app(Settings(data_root=tmp_path))
-    engine=create_engine("sqlite://",connect_args={"check_same_thread":False},poolclass=StaticPool)
+    engine=create_engine("sqlite:///" + (tmp_path / "layer-fixture.db").as_posix())
     Base.metadata.create_all(engine)
     now=datetime.now(timezone.utc)
     with Session(engine) as db:
@@ -271,3 +278,82 @@ def test_apply_plan_rejects_invalid_keyframes_and_ranges(layer_client, changes):
     response = client.post(layer_url + "/animation-plans/apply", json=payload)
     assert response.status_code == 422, response.text
     assert client.get(layer_url + "/keyframes").json() == []
+
+
+def test_simultaneous_applies_leave_only_the_winning_keyframes(layer_client):
+    client, layer_url = layer_client
+    ready = Barrier(2, timeout=5)
+
+    def apply(frame, opacity):
+        payload = {
+            "approved": True, "start_frame": 0, "end_frame": 10,
+            "keyframes": [{"frame_offset": 0, "opacity": opacity}, {"frame_offset": frame}],
+        }
+        ready.wait()
+        return client.post(layer_url + "/animation-plans/apply", json=payload)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(apply, 8, 0.4)
+        second = pool.submit(apply, 9, 0.7)
+        responses = [first.result(timeout=15), second.result(timeout=15)]
+
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    winner = next(response for response in responses if response.status_code == 200)
+    saved = client.get(layer_url + "/keyframes").json()
+    assert [range_snapshot(point) for point in saved] == [
+        range_snapshot(point) for point in winner.json()
+    ]
+
+
+@pytest.mark.skipif(
+    not shutil.which("ffmpeg") or not shutil.which("ffprobe"),
+    reason="FFmpeg and FFprobe are required for the real MP4 round trip",
+)
+def test_generated_plan_applies_and_exports_as_animated_mp4(layer_client, tmp_path):
+    client, layer_url = layer_client
+    frame_url = layer_url.split("/layers/")[0]
+    shot_url = frame_url.split("/storyboard-frames/")[0]
+    artwork = tmp_path / "assets" / "p" / "a.png"
+    artwork.parent.mkdir(parents=True, exist_ok=True)
+    image = Image.new("RGBA", (320, 180))
+    ImageDraw.Draw(image).rectangle((130, 60, 190, 120), fill=(255, 0, 0, 255))
+    image.save(artwork)
+
+    assert client.patch(frame_url, json={"hold_frames": 12}).status_code == 200
+    assert client.patch(layer_url, json={"opacity": 0}).status_code == 200
+    plans_url = layer_url + "/animation-plans"
+    proposal = client.post(plans_url, json={
+        "instruction": "fade in for 4 frames, then hold for 2 frames, then fade out for 4 frames",
+    })
+    assert proposal.status_code == 200, proposal.text
+    points = proposal.json()["keyframes"]
+    assert [point["frame_offset"] for point in points] == [0, 4, 6, 10]
+    assert client.get(layer_url + "/keyframes").json() == []
+    applied = client.post(plans_url + "/apply", json={
+        "approved": True, "start_frame": 0, "end_frame": 10, "keyframes": points,
+    })
+    assert applied.status_code == 200, applied.text
+
+    response = client.post(shot_url + "/animatic-export")
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "video/mp4"
+    movie = tmp_path / "received.mp4"
+    movie.write_bytes(response.content)
+    probe = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+        "stream=codec_name,width,height,r_frame_rate,nb_frames", "-of", "json", str(movie),
+    ], timeout=20)
+    assert json.loads(probe)["streams"] == [{
+        "codec_name": "h264", "width": 1920, "height": 1080,
+        "r_frame_rate": "24/1", "nb_frames": "12",
+    }]
+
+    decoded = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-xerror", "-i", str(movie), "-vf",
+        "crop=2:2:960:540", "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+    ], timeout=20)
+    assert len(decoded) == 12 * 12
+    red = decoded[::12]
+    assert all(red[index] < 60 for index in (0, 10, 11))
+    assert all(red[index] > 230 for index in (4, 5, 6))
+    assert all(90 < red[index] < 180 for index in (2, 8))
