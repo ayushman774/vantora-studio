@@ -1,5 +1,6 @@
 """v0.17 visual layer API ownership, ordering and validation."""
 from datetime import datetime, timezone
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -39,6 +40,7 @@ def test_visual_layers_scoped_crud(tmp_path):
         assert client.post(root,json={"name":"Background","asset_id":"ap1","layer_order":0}).status_code==201
         assert [layer["layer_order"] for layer in client.get(root).json()]==[0,1]
         assert client.get(foreign+"/"+lid).status_code==404
+        assert client.post(foreign+"/"+lid+"/animation-plans", json={"instruction":"hold for 1 frame"}).status_code==404
         assert client.patch(foreign+"/"+lid,json={"name":"Hijacked"}).status_code==404
         assert client.patch(root+"/"+lid,json={"asset_id":"ap2"}).status_code==422
         assert client.patch(root+"/"+lid,json={"visible":False,"opacity":0.4}).json()["visible"] is False
@@ -46,7 +48,8 @@ def test_visual_layers_scoped_crud(tmp_path):
         assert client.get(root+"/"+lid).status_code==404
 
 
-def test_layer_keyframes_scoped_crud_and_bounds(tmp_path):
+@pytest.fixture
+def layer_client(tmp_path):
     app=create_app(Settings(data_root=tmp_path))
     engine=create_engine("sqlite://",connect_args={"check_same_thread":False},poolclass=StaticPool)
     Base.metadata.create_all(engine)
@@ -66,18 +69,80 @@ def test_layer_keyframes_scoped_crud_and_bounds(tmp_path):
         root="/api/v1/projects/p/seasons/s/episodes/e/scenes/c/shots/h/storyboard-frames/f/layers"
         layer=client.post(root,json={"asset_id":"a","name":"Hero","layer_order":0})
         assert layer.status_code==201,layer.text
-        lid=layer.json()["id"]
-        endpoint=root+"/"+lid+"/keyframes"
-        assert client.post(endpoint,json={"frame_offset":48}).status_code==422
-        created=client.post(endpoint,json={"frame_offset":0,"position_x":-300})
-        assert created.status_code==201,created.text
-        kid=created.json()["id"]
-        assert client.post(endpoint,json={"frame_offset":0}).status_code==409
-        assert client.post(endpoint,json={"frame_offset":47,"position_x":200}).status_code==201
-        assert [item["frame_offset"] for item in client.get(endpoint).json()]==[0,47]
-        assert client.patch(endpoint+"/"+kid,json={"position_x":-200}).json()["position_x"]==-200
-        assert client.patch(endpoint+"/"+kid,json={"frame_offset":48}).status_code==422
-        assert client.get(root+"/missing/keyframes").status_code==404
-        assert client.get(root+"/missing/keyframes/"+kid).status_code==404
-        assert client.delete(endpoint+"/"+kid).status_code==204
-        assert client.get(endpoint+"/"+kid).status_code==404
+        yield client, root + "/" + layer.json()["id"]
+
+
+def test_layer_keyframes_scoped_crud_and_bounds(layer_client):
+    client, layer_url = layer_client
+    endpoint = layer_url + "/keyframes"
+    assert client.post(endpoint,json={"frame_offset":48}).status_code==422
+    created=client.post(endpoint,json={"frame_offset":0,"position_x":-300})
+    assert created.status_code==201,created.text
+    kid=created.json()["id"]
+    assert client.post(endpoint,json={"frame_offset":0}).status_code==409
+    assert client.post(endpoint,json={"frame_offset":47,"position_x":200}).status_code==201
+    assert [item["frame_offset"] for item in client.get(endpoint).json()]==[0,47]
+    assert client.patch(endpoint+"/"+kid,json={"position_x":-200}).json()["position_x"]==-200
+    assert client.patch(endpoint+"/"+kid,json={"frame_offset":48}).status_code==422
+    missing = layer_url.rsplit("/", 1)[0] + "/missing/keyframes"
+    assert client.get(missing).status_code==404
+    assert client.get(missing+"/"+kid).status_code==404
+    assert client.delete(endpoint+"/"+kid).status_code==204
+    assert client.get(endpoint+"/"+kid).status_code==404
+
+
+def test_animation_plan_uses_saved_transform_without_mutating_data(layer_client):
+    client, layer_url = layer_client
+    keyframes_url = layer_url + "/keyframes"
+    plans_url = layer_url + "/animation-plans"
+    payload = {"instruction": "fade out for 10 frames", "start_frame": 5}
+    saved_layer = client.patch(layer_url, json={"position_x": 30, "opacity": 0.8}).json()
+
+    response = client.post(plans_url, json=payload)
+    assert response.status_code == 200, response.text
+    assert response.json()["keyframes"][0]["position_x"] == 30
+    assert response.json()["keyframes"][0]["opacity"] == 0.8
+    assert client.get(keyframes_url).json() == []
+
+    for offset, x, opacity in [(0, 20, 0.5), (10, 40, 1)]:
+        point = {"frame_offset": offset, "position_x": x, "opacity": opacity}
+        assert client.post(keyframes_url, json=point).status_code == 201
+    saved_points = client.get(keyframes_url).json()
+
+    response = client.post(plans_url, json=payload)
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert plan["source"] == "deterministic"
+    assert plan["context"]["layer_id"] == saved_layer["id"]
+    assert plan["context"]["hold_frames"] == 48
+    assert [point["frame_offset"] for point in plan["keyframes"]] == [5, 15]
+    assert [point["position_x"] for point in plan["keyframes"]] == [30, 30]
+    assert [point["opacity"] for point in plan["keyframes"]] == [0.75, 0]
+    assert client.post(plans_url, json=payload).json() == plan
+    assert client.get(keyframes_url).json() == saved_points
+    assert client.get(layer_url).json() == saved_layer
+
+
+@pytest.mark.parametrize("payload", [
+    {"instruction": "move left"},
+    {"instruction": " "},
+    {"instruction": "hold for 1 frame", "start_frame": "47"},
+    {"instruction": "hold for 1 frame", "start_frame": -1},
+    {"instruction": "hold for 1 frame", "start_frame": 48},
+    {"instruction": "hold for 1 frame", "start_frame": 47},
+    {"instruction": "hold for 1 frame", "hold_frames": 100},
+])
+def test_animation_plan_rejects_invalid_requests(layer_client, payload):
+    client, layer_url = layer_client
+    response = client.post(layer_url + "/animation-plans", json=payload)
+    assert response.status_code == 422, response.text
+
+
+def test_animation_plan_validates_storyboard_and_layer_scope(layer_client):
+    client, layer_url = layer_client
+    payload = {"instruction": "hold for 1 frame"}
+    missing_layer = layer_url.rsplit("/", 1)[0] + "/missing"
+    wrong_project = layer_url.replace("/projects/p/", "/projects/other/")
+    for url in (missing_layer, wrong_project):
+        response = client.post(url + "/animation-plans", json=payload)
+        assert response.status_code == 404, response.text
