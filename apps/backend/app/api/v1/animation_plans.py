@@ -18,8 +18,8 @@ from app.services.animation_planning import (
     PlannedKeyframe,
     PlanningContext,
     UnsupportedInstruction,
-    plan_animation,
 )
+from app.services.animation_providers import InvalidProviderPlan, ProviderUnavailable
 
 router = APIRouter(prefix=visual_layers_router.prefix, tags=["Animation Plans"])
 
@@ -71,11 +71,15 @@ def propose_animation_plan(
             raise HTTPException(422, "Saved layer transform or storyboard timing is invalid") from exc
 
     try:
-        return plan_animation(payload.instruction, context)
+        return request.app.state.animation_planner(payload.instruction, context)
     except UnsupportedInstruction as exc:
         raise HTTPException(422, str(exc)) from exc
     except ValidationError as exc:
         raise HTTPException(422, "Plan extends beyond the storyboard hold") from exc
+    except ProviderUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except InvalidProviderPlan as exc:
+        raise HTTPException(502, str(exc)) from exc
 
 
 class RangeKeyframe(PlannedKeyframe):

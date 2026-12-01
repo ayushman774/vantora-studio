@@ -33,7 +33,7 @@ class PlanningContext(BaseModel):
 class AnimationPlan(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
-    source: Literal["deterministic"] = "deterministic"
+    source: Literal["deterministic", "model"] = "deterministic"
     context: PlanningContext
     keyframes: tuple[PlannedKeyframe, ...] = Field(min_length=2, max_length=21)
 

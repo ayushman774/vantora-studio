@@ -8,6 +8,8 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import Settings
 from app.database.models import Base, Project, Season, Episode, Scene, Shot, StoryboardFrame, Asset
 from app.main import create_app
+from app.services.animation_planning import plan_animation
+from app.services.animation_providers import InvalidProviderPlan, ProviderUnavailable
 
 def test_visual_layers_scoped_crud(tmp_path):
     app=create_app(Settings(data_root=tmp_path))
@@ -146,6 +148,37 @@ def test_animation_plan_validates_storyboard_and_layer_scope(layer_client):
     for url in (missing_layer, wrong_project):
         response = client.post(url + "/animation-plans", json=payload)
         assert response.status_code == 404, response.text
+
+
+def test_animation_plan_route_uses_configured_provider(layer_client):
+    client, layer_url = layer_client
+    calls = []
+
+    def model(instruction, context):
+        calls.append((instruction, context))
+        return plan_animation("hold for 1 frame", context).model_copy(update={"source": "model"})
+
+    client.app.state.animation_planner = model
+    response = client.post(layer_url + "/animation-plans", json={"instruction": "model input", "start_frame": 2})
+    assert response.status_code == 200, response.text
+    assert response.json()["source"] == "model"
+    assert calls[0][0] == "model input"
+    assert calls[0][1].initial.frame_offset == 2
+    assert calls[0][1].hold_frames == 48
+    assert client.get(layer_url + "/keyframes").json() == []
+
+
+@pytest.mark.parametrize("failure, status", [(ProviderUnavailable, 503), (InvalidProviderPlan, 502)])
+def test_animation_plan_provider_error_status(layer_client, failure, status):
+    client, layer_url = layer_client
+
+    def fail(instruction, context):
+        raise failure("Provider failed")
+
+    client.app.state.animation_planner = fail
+    response = client.post(layer_url + "/animation-plans", json={"instruction": "hold for 1 frame"})
+    assert response.status_code == status
+    assert response.json() == {"detail": "Provider failed"}
 
 
 def range_snapshot(point):

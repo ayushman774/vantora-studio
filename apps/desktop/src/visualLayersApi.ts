@@ -2,7 +2,7 @@ import type {KeyframeInput, KeyframeScope} from "./animationKeyframesApi";
 import type {LayerKeyframe} from "./layerKeyframesApi";
 
 export type AnimationPlan = {
-  source: "deterministic";
+  source: "deterministic" | "model";
   context: { layer_id: string; hold_frames: number; initial: KeyframeInput };
   keyframes: KeyframeInput[];
 };
