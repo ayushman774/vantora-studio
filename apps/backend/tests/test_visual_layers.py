@@ -146,3 +146,95 @@ def test_animation_plan_validates_storyboard_and_layer_scope(layer_client):
     for url in (missing_layer, wrong_project):
         response = client.post(url + "/animation-plans", json=payload)
         assert response.status_code == 404, response.text
+
+
+def range_snapshot(point):
+    return {key: value for key, value in point.items() if key not in {
+        "created_at", "updated_at", "visual_layer_id",
+    }}
+
+
+def test_apply_plan_requires_confirmation_and_restores_original_keyframe_ids(layer_client):
+    client, layer_url = layer_client
+    endpoint = layer_url + "/animation-plans/apply"
+    keys = layer_url + "/keyframes"
+    old = client.post(keys, json={"frame_offset": 5, "opacity": 0.3}).json()
+    outside = client.post(keys, json={"frame_offset": 20, "position_x": 12}).json()
+    draft = client.post(layer_url + "/animation-plans", json={"instruction": "fade out for 10 frames"}).json()
+    payload = dict(start_frame=0, end_frame=10, keyframes=draft["keyframes"])
+
+    assert client.post(endpoint, json=payload).status_code == 422
+    assert client.post(endpoint, json={**payload, "approved": False}).status_code == 422
+    assert client.post(endpoint, json={**payload, "approved": True}).status_code == 409
+    payload.update(approved=True, expected=[range_snapshot(old)])
+    assert client.post(endpoint, json=payload).status_code == 409
+    assert client.get(keys).json() == [old, outside]
+
+    payload["replace_existing"] = True
+    assert client.patch(keys + "/" + old["id"], json={"position_x": 50}).status_code == 200
+    assert client.post(endpoint, json=payload).status_code == 409
+    current = client.get(keys).json()[0]
+    payload["expected"] = [range_snapshot(current)]
+    response = client.post(endpoint, json=payload)
+    assert response.status_code == 200, response.text
+    start, end, other = response.json()
+    assert other == outside
+    assert (start["frame_offset"], end["frame_offset"], end["opacity"]) == (0, 10, 0)
+    assert client.post(endpoint, json=payload).status_code == 409
+
+    undo = {**payload, "expected": [range_snapshot(start), range_snapshot(end)],
+            "keyframes": [range_snapshot(current)]}
+    response = client.post(endpoint, json=undo)
+    assert response.status_code == 200, response.text
+    assert range_snapshot(response.json()[0]) == range_snapshot(current)
+    assert response.json()[1] == outside
+    redo = {**payload, "keyframes": undo["expected"]}
+    response = client.post(endpoint, json=redo)
+    assert response.status_code == 200, response.text
+    assert [range_snapshot(point) for point in response.json()[:2]] == undo["expected"]
+
+
+def test_apply_plan_rolls_back_if_any_keyframe_cannot_be_written(layer_client):
+    client, layer_url = layer_client
+    keys = layer_url + "/keyframes"
+    old = client.post(keys, json={"frame_offset": 0}).json()
+    outside = client.post(keys, json={"frame_offset": 20}).json()
+    payload = {
+        "approved": True, "replace_existing": True, "start_frame": 0, "end_frame": 10,
+        "expected": [range_snapshot(old)],
+        "keyframes": [
+            {"frame_offset": 0, "opacity": 0.4},
+            {"frame_offset": 10, "id": outside["id"]},
+        ],
+    }
+    response = client.post(layer_url + "/animation-plans/apply", json=payload)
+    assert response.status_code == 409, response.text
+    assert client.get(keys).json() == [old, outside]
+
+
+def test_apply_plan_preserves_saved_keyframes_outside_its_range(layer_client):
+    client, layer_url = layer_client
+    keys = layer_url + "/keyframes"
+    outside = client.post(keys, json={"frame_offset": 20}).json()
+    payload = {
+        "approved": True, "start_frame": 0, "end_frame": 10,
+        "keyframes": [{"frame_offset": 0}, {"frame_offset": 10, "opacity": 0}],
+    }
+    response = client.post(layer_url + "/animation-plans/apply", json=payload)
+    assert response.status_code == 200, response.text
+    assert [point["frame_offset"] for point in response.json()] == [0, 10, 20]
+    assert response.json()[2] == outside
+
+
+@pytest.mark.parametrize("changes", [
+    {"start_frame": 11}, {"end_frame": 48},
+    {"keyframes": [{"frame_offset": 11}]},
+    {"keyframes": [{"frame_offset": 0, "scale": 0}]},
+    {"keyframes": [{"frame_offset": 1}, {"frame_offset": 1}]},
+])
+def test_apply_plan_rejects_invalid_keyframes_and_ranges(layer_client, changes):
+    client, layer_url = layer_client
+    payload = {"approved": True, "start_frame": 0, "end_frame": 10, "keyframes": [], **changes}
+    response = client.post(layer_url + "/animation-plans/apply", json=payload)
+    assert response.status_code == 422, response.text
+    assert client.get(layer_url + "/keyframes").json() == []

@@ -675,6 +675,7 @@ body,.shell,.main{background:#0b0f14}
 .vl-planner-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
 .vl-planner-controls label{flex:0 1 104px}
 .vl-planner-controls button{min-height:42px}
+.vl-planner-conflict{display:grid;gap:10px;padding:12px;border:1px solid #794c48;border-radius:9px}
 .vl-animation-planner,.vl-planner-form h4{scroll-margin:32px}
 .vl-animation-planner:focus-visible,.vl-planner-form h4:focus-visible{outline:2px solid #bdf65d;outline-offset:3px}
 .vl-planner-form h4{margin:0;color:#edf5fa}

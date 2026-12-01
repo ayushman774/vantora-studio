@@ -1,4 +1,5 @@
 import type {KeyframeInput, KeyframeScope} from "./animationKeyframesApi";
+import type {LayerKeyframe} from "./layerKeyframesApi";
 
 export type AnimationPlan = {
   source: "deterministic";
@@ -51,3 +52,17 @@ export const proposeAnimationPlan = (scope: KeyframeScope, layerId: string, inst
     instruction,
     start_frame: startFrame,
   });
+
+export type PlanRange = { start_frame: number; end_frame: number };
+export type SavedPlanPoint = KeyframeInput & { id: string };
+
+export const applyAnimationRange = (
+  scope: KeyframeScope, layerId: string, range: PlanRange,
+  expected: SavedPlanPoint[], keyframes: (KeyframeInput & { id?: string })[],
+) => request<LayerKeyframe[]>(endpoint(scope) + "/" + encodeURIComponent(layerId) + "/animation-plans/apply", "POST", {
+  ...range,
+  approved: true,
+  replace_existing: expected.length > 0,
+  expected,
+  keyframes,
+});

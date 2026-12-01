@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { KeyframeInput, KeyframeScope } from "./animationKeyframesApi";
-import { proposeAnimationPlan, type AnimationPlan, type VisualLayer } from "./visualLayersApi";
+import { listLayerKeyframes } from "./layerKeyframesApi";
+import { proposeAnimationPlan, type AnimationPlan, type PlanRange, type SavedPlanPoint, type VisualLayer } from "./visualLayersApi";
 
 const transformFields = [
   { key: "position_x", label: "X position (px)", min: -10000, max: 10000 },
@@ -17,35 +18,50 @@ type Props = {
   holdFrames: number;
   playhead: number;
   busy: boolean;
+  onApply: (range: PlanRange, expected: SavedPlanPoint[], proposal: KeyframeInput[]) => Promise<void>;
 };
 
-export default function AnimationPlanner({ id, scope, layer, holdFrames, playhead, busy }: Props) {
+export default function AnimationPlanner({ id, scope, layer, holdFrames, playhead, busy, onApply }: Props) {
   const [instruction, setInstruction] = useState("");
   const [start, setStart] = useState<string | null>(null);
   const [plan, setPlan] = useState<AnimationPlan | null>(null);
   const [pending, setPending] = useState(false);
   const [approved, setApproved] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [conflicts, setConflicts] = useState<SavedPlanPoint[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const latestStart = Math.max(0, holdFrames - 2);
   const startValue = start ?? String(Math.min(playhead, latestStart));
   const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   const hasProposal = plan !== null;
+  const locked = pending || applying || busy;
+  const conflictHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (hasProposal) reviewHeading.current?.focus();
   }, [hasProposal]);
 
+  useEffect(() => {
+    if (conflicts.length) conflictHeading.current?.focus();
+  }, [conflicts]);
+
+  useEffect(() => {
+    if (error) feedback.current?.focus();
+  }, [error]);
+
   function resetReview() {
     setPlan(null);
     setApproved(false);
+    setConflicts([]);
     setError("");
     setStatus("");
   }
 
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || busy || holdFrames < 2 || !instruction.trim()) return;
+    if (locked || holdFrames < 2 || !instruction.trim()) return;
     resetReview();
     setPending(true);
     const offset = Number(startValue);
@@ -91,13 +107,43 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
     resetReview();
   }
 
+  async function apply(confirmReplacement: boolean) {
+    if (!plan || !approved || locked) return;
+    setApplying(true);
+    setError("");
+    setStatus("");
+    const range = {
+      start_frame: plan.keyframes[0].frame_offset,
+      end_frame: plan.keyframes[plan.keyframes.length - 1].frame_offset,
+    };
+    try {
+      if (!confirmReplacement) {
+        const existing = (await listLayerKeyframes(scope, layer.id))
+          .filter(point => point.frame_offset >= range.start_frame && point.frame_offset <= range.end_frame)
+          .map(({ visual_layer_id, created_at, updated_at, ...point }) => point);
+        if (existing.length) {
+          setConflicts(existing);
+          return;
+        }
+      }
+      await onApply(range, confirmReplacement ? conflicts : [], plan.keyframes);
+      resetReview();
+      setStatus(`Saved ${plan.keyframes.length} proposed keyframes.`);
+    } catch (cause) {
+      setConflicts([]);
+      setError(cause instanceof Error ? cause.message : "Could not apply the proposal.");
+    } finally {
+      setApplying(false);
+    }
+  }
+
   return <section id={id} tabIndex={-1} className="ak-panel vl-motion-presets vl-animation-planner" aria-label="Animation planner">
     <div className="ak-section-head"><h3>Animation planner</h3></div>
     <p className="vl-note">Plan fades and holds for <strong>{layer.name}</strong>. Review a proposal before changing saved animation.</p>
     {holdFrames < 2 && <p className="vl-note">This storyboard frame needs at least two frames to plan animation.</p>}
     <form className="vl-planner-form" onSubmit={event => void generate(event)}>
       <label>Instruction
-        <textarea required maxLength={1000} rows={3} value={instruction} disabled={pending || busy}
+        <textarea required maxLength={1000} rows={3} value={instruction} disabled={locked}
           aria-describedby={id + "-syntax"}
           onChange={event => { setInstruction(event.target.value); resetReview(); }} />
       </label>
@@ -105,23 +151,23 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
       <div className="vl-planner-controls">
         <label>Start frame
           <input required type="number" min={0} max={latestStart} step={1}
-            value={startValue} disabled={pending || busy}
+            value={startValue} disabled={locked}
             onChange={event => { setStart(event.target.value); resetReview(); }} />
         </label>
-        <button type="button" className="secondary-action" disabled={pending || busy || holdFrames < 2}
+        <button type="button" className="secondary-action" disabled={locked || holdFrames < 2}
           onClick={useExample}>Use example</button>
-        <button className="primary-action" disabled={pending || busy || holdFrames < 2 || !instruction.trim()}>
+        <button className="primary-action" disabled={locked || holdFrames < 2 || !instruction.trim()}>
           {pending ? "Generating…" : "Generate proposal"}
         </button>
       </div>
     </form>
-    {error && <div className="project-error" role="alert">{error}</div>}
-    <div className="vl-note" role="status">{status || (pending ? "Generating proposal…" : "")}</div>
+    {error && <div ref={feedback} tabIndex={-1} className="project-error" role="alert">{error}</div>}
+    <div className="vl-note" role="status">{status || (pending ? "Generating proposal…" : applying ? "Checking and saving keyframes…" : "")}</div>
     {plan && <form className="vl-planner-form" onSubmit={review}>
       <h4 ref={reviewHeading} tabIndex={-1}>Proposed keyframes</h4>
       <p className="vl-note">Review the frame offsets, transforms, and interpolation before approving.</p>
       {plan.keyframes.map((point, index) =>
-        <fieldset key={index} disabled={approved || busy} className="vl-planner-fields">
+        <fieldset key={index} disabled={approved || locked} className="vl-planner-fields">
           <legend>Keyframe {index + 1}</legend>
           <label>Frame
             <input name={index + "-frame"} type="number" min={index === 0 ? plan.context.initial.frame_offset : 0}
@@ -143,13 +189,25 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
           </label>
         </fieldset>)}
       <div className="vl-actions">
+        {approved && !conflicts.length && <button type="button" className="primary-action" disabled={locked}
+          onClick={() => void apply(false)}>Apply proposal</button>}
         {approved
-          ? <button type="button" className="secondary-action" disabled={busy}
-              onClick={() => { setApproved(false); setStatus("Proposal reopened for editing."); }}>Edit proposal</button>
-          : <button type="submit" className="primary-action" disabled={busy}>Approve proposal</button>}
-        <button type="button" className="secondary-action" disabled={busy}
+          ? <button type="button" className="secondary-action" disabled={locked}
+              onClick={() => { setApproved(false); setConflicts([]); setStatus("Proposal reopened for editing."); }}>Edit proposal</button>
+          : <button type="submit" className="primary-action" disabled={locked}>Approve proposal</button>}
+        <button type="button" className="secondary-action" disabled={locked}
           onClick={() => { resetReview(); setStatus("Proposal discarded."); }}>Reject proposal</button>
       </div>
+      {conflicts.length > 0 && <section className="vl-planner-conflict" aria-labelledby={id + "-conflicts"}>
+        <h4 id={id + "-conflicts"} ref={conflictHeading} tabIndex={-1}>Replace saved keyframes?</h4>
+        <p className="vl-note">Applying this proposal will replace {conflicts.length} saved {conflicts.length === 1 ? "keyframe" : "keyframes"} between frames {plan.keyframes[0].frame_offset} and {plan.keyframes[plan.keyframes.length - 1].frame_offset}.</p>
+        <div className="vl-actions">
+          <button type="button" className="danger-action" disabled={locked}
+            onClick={() => void apply(true)}>Replace and apply</button>
+          <button type="button" className="secondary-action" disabled={locked}
+            onClick={() => { setConflicts([]); setStatus("Saved keyframes kept. Edit the proposal or choose another start frame."); }}>Keep saved keyframes</button>
+        </div>
+      </section>}
     </form>}
   </section>;
 }
