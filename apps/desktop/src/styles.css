@@ -671,6 +671,19 @@ body,.shell,.main{background:#0b0f14}
 .vl-motion-presets .vl-conflict-field{max-width:100%}
 .vl-motion-presets .vl-conflict-help{padding:10px 12px;border:1px solid #2d4050;border-radius:9px;background:#111b26}
 .vl-motion-presets>.primary-action{margin-top:2px;min-height:42px}
+.vl-planner-form{display:grid;gap:12px}
+.vl-planner-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.vl-planner-controls label{flex:0 1 104px}
+.vl-planner-controls button{min-height:42px}
+.vl-planner-conflict{display:grid;gap:10px;padding:12px;border:1px solid #794c48;border-radius:9px}
+.vl-animation-planner,.vl-planner-form h4{scroll-margin:32px}
+.vl-animation-planner:focus-visible,.vl-planner-form h4:focus-visible{outline:2px solid #bdf65d;outline-offset:3px}
+.vl-planner-form h4{margin:0;color:#edf5fa}
+.vl-planner-form textarea{box-sizing:border-box;width:100%;min-height:78px;resize:vertical;padding:9px 12px;background:#0c1420;border:1px solid #34465a;border-radius:9px;color:#edf5fa;font:inherit;font-size:13px}
+.vl-planner-form textarea:focus-visible{outline:2px solid #bdf65d;outline-offset:2px}
+.vl-planner-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:10px;min-width:0;margin:0;padding:12px;border:1px solid #34465a;border-radius:9px}
+.vl-planner-fields legend{padding:0 5px;color:#edf5fa;font-size:13px}
+.vl-animation-planner [role="status"]:empty{display:none}
 @media(max-width:1050px){.vl-layout{grid-template-columns:minmax(0,1fr)}.vl-stack{position:static}}
 @media(max-width:680px){.vl-motion-presets{padding:16px}.vl-motion-presets .vl-preset-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-motion-presets .vl-preset-fields label:first-child{grid-column:1/-1}}
 
