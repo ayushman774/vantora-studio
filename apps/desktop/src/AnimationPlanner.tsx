@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { KeyframeInput, KeyframeScope } from "./animationKeyframesApi";
 import { proposeAnimationPlan, type AnimationPlan, type VisualLayer } from "./visualLayersApi";
 
@@ -11,6 +11,7 @@ const transformFields = [
 ] as const;
 
 type Props = {
+  id: string;
   scope: KeyframeScope;
   layer: VisualLayer;
   holdFrames: number;
@@ -18,7 +19,7 @@ type Props = {
   busy: boolean;
 };
 
-export default function AnimationPlanner({ scope, layer, holdFrames, playhead, busy }: Props) {
+export default function AnimationPlanner({ id, scope, layer, holdFrames, playhead, busy }: Props) {
   const [instruction, setInstruction] = useState("");
   const [start, setStart] = useState<string | null>(null);
   const [plan, setPlan] = useState<AnimationPlan | null>(null);
@@ -28,6 +29,12 @@ export default function AnimationPlanner({ scope, layer, holdFrames, playhead, b
   const [status, setStatus] = useState("");
   const latestStart = Math.max(0, holdFrames - 2);
   const startValue = start ?? String(Math.min(playhead, latestStart));
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const hasProposal = plan !== null;
+
+  useEffect(() => {
+    if (hasProposal) reviewHeading.current?.focus();
+  }, [hasProposal]);
 
   function resetReview() {
     setPlan(null);
@@ -76,29 +83,42 @@ export default function AnimationPlanner({ scope, layer, holdFrames, playhead, b
     setStatus("Proposal approved. Saved keyframes are unchanged.");
   }
 
-  return <section className="ak-panel vl-motion-presets vl-animation-planner" aria-label="Animation planner">
+  function useExample() {
+    const offset = Math.min(playhead, latestStart);
+    const duration = Math.min(8, holdFrames - 1 - offset);
+    setStart(String(offset));
+    setInstruction(`Fade out for ${duration} ${duration === 1 ? "frame" : "frames"}`);
+    resetReview();
+  }
+
+  return <section id={id} tabIndex={-1} className="ak-panel vl-motion-presets vl-animation-planner" aria-label="Animation planner">
     <div className="ak-section-head"><h3>Animation planner</h3></div>
-    <p className="vl-note">Plan fades and holds for <strong>{layer.name}</strong> with the deterministic planner.</p>
+    <p className="vl-note">Plan fades and holds for <strong>{layer.name}</strong>. Review a proposal before changing saved animation.</p>
     {holdFrames < 2 && <p className="vl-note">This storyboard frame needs at least two frames to plan animation.</p>}
     <form className="vl-planner-form" onSubmit={event => void generate(event)}>
       <label>Instruction
         <textarea required maxLength={1000} rows={3} value={instruction} disabled={pending || busy}
-          placeholder="Fade out for 8 frames, then hold for 4 frames"
+          aria-describedby={id + "-syntax"}
           onChange={event => { setInstruction(event.target.value); resetReview(); }} />
       </label>
-      <label>Start frame
-        <input required type="number" min={0} max={latestStart} step={1}
-          value={startValue} disabled={pending || busy}
-          onChange={event => { setStart(event.target.value); resetReview(); }} />
-      </label>
-      <button className="primary-action" disabled={pending || busy || holdFrames < 2 || !instruction.trim()}>
-        {pending ? "Generating…" : "Generate proposal"}
-      </button>
+      <p id={id + "-syntax"} className="vl-note">Use “fade in,” “fade out,” or “hold” followed by a duration in frames. Join steps with “then.”</p>
+      <div className="vl-planner-controls">
+        <label>Start frame
+          <input required type="number" min={0} max={latestStart} step={1}
+            value={startValue} disabled={pending || busy}
+            onChange={event => { setStart(event.target.value); resetReview(); }} />
+        </label>
+        <button type="button" className="secondary-action" disabled={pending || busy || holdFrames < 2}
+          onClick={useExample}>Use example</button>
+        <button className="primary-action" disabled={pending || busy || holdFrames < 2 || !instruction.trim()}>
+          {pending ? "Generating…" : "Generate proposal"}
+        </button>
+      </div>
     </form>
     {error && <div className="project-error" role="alert">{error}</div>}
     <div className="vl-note" role="status">{status || (pending ? "Generating proposal…" : "")}</div>
     {plan && <form className="vl-planner-form" onSubmit={review}>
-      <h4>Proposed keyframes</h4>
+      <h4 ref={reviewHeading} tabIndex={-1}>Proposed keyframes</h4>
       <p className="vl-note">Review the frame offsets, transforms, and interpolation before approving.</p>
       {plan.keyframes.map((point, index) =>
         <fieldset key={index} disabled={approved || busy} className="vl-planner-fields">

@@ -1,4 +1,4 @@
-import {useEffect,useState,useRef,type FormEvent} from "react";
+import {useEffect,useId,useState,useRef,type FormEvent} from "react";
 import {ArrowLeft,Layers,Plus,Trash2,Eye,EyeOff,Save,Undo2,Redo2} from "lucide-react";
 import {assetImageUrl,type Asset} from "./assetsApi";
 import LayerTimeline from "./LayerTimeline";
@@ -311,6 +311,7 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
   setDraft(previous=>previous?{...previous,[key]:value}:previous);
  }
  const plannerLayer = layers.find(layer => layer.id === selected);
+ const plannerId = useId();
  return <section className="vl-workspace">
   <header className="vl-header">
    <div><button className="secondary-action" type="button" onClick={onBack}><ArrowLeft size={15}/> Back to storyboard</button>
@@ -323,6 +324,9 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
   <div className="vl-history-toolbar" aria-label="Animation history controls">
    <button type="button" className="secondary-action" disabled={busy||undoStack.current.length===0} onClick={()=>void historyStep(true)}><Undo2 size={15}/> Undo animation</button>
    <button type="button" className="secondary-action" disabled={busy||redoStack.current.length===0} onClick={()=>void historyStep(false)}><Redo2 size={15}/> Redo animation</button>
+   <button type="button" className="secondary-action" disabled={!plannerLayer}
+    title={plannerLayer ? undefined : "Select a layer to open the animation planner"}
+    onClick={() => document.getElementById(plannerId)?.focus()}>Open animation planner</button>
    <span>Undo/redo tracks keyframe moves, character positions, and motion presets during this editing session.</span>
   </div>
   <LayerTimeline layers={layers} keyframes={timelinePoints} holdFrames={holdFrames} playhead={playhead} selectedLayerId={selected}
@@ -388,6 +392,7 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
      <button type="button" className="primary-action" disabled={busy||holdFrames<2} onClick={()=>void applyPreset()}>Apply motion preset</button>
     </section>}
     {plannerLayer && <AnimationPlanner
+      id={plannerId}
       key={JSON.stringify([scope.projectId, scope.seasonId, scope.episodeId, scope.sceneId, scope.shotId, scope.frameId, plannerLayer.id])}
       scope={scope} layer={plannerLayer} holdFrames={holdFrames} playhead={playhead} busy={busy || playing}
     />}
