@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { KeyframeInput, KeyframeScope } from "./animationKeyframesApi";
+import { interpolateKeyframes } from "./animationInterpolation";
+import { assetImageUrl } from "./assetsApi";
 import { listLayerKeyframes } from "./layerKeyframesApi";
 import { proposeAnimationPlan, type AnimationPlan, type PlanRange, type SavedPlanPoint, type VisualLayer } from "./visualLayersApi";
 
@@ -31,6 +33,8 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
   const [conflicts, setConflicts] = useState<SavedPlanPoint[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [previewPoints, setPreviewPoints] = useState<KeyframeInput[] | null>(null);
+  const [previewFrame, setPreviewFrame] = useState<number | null>(null);
   const latestStart = Math.max(0, holdFrames - 2);
   const startValue = start ?? String(Math.min(playhead, latestStart));
   const reviewHeading = useRef<HTMLHeadingElement>(null);
@@ -53,6 +57,8 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
 
   function resetReview() {
     setPlan(null);
+    setPreviewPoints(null);
+    setPreviewFrame(null);
     setApproved(false);
     setConflicts([]);
     setError("");
@@ -67,7 +73,9 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
     const offset = Number(startValue);
     setStart(String(offset));
     try {
-      setPlan(await proposeAnimationPlan(scope, layer.id, instruction.trim(), offset));
+      const proposal = await proposeAnimationPlan(scope, layer.id, instruction.trim(), offset);
+      setPlan(proposal);
+      setPreviewPoints(proposal.keyframes);
       setStatus("Proposal ready for review.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not generate a proposal.");
@@ -76,24 +84,40 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
     }
   }
 
-  function review(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!plan || busy || approved) return;
-    const data = new FormData(event.currentTarget);
-    const points = plan.keyframes.map((point, index) => {
+  function readEdits(form: HTMLFormElement, proposal: AnimationPlan) {
+    const data = new FormData(form);
+    return proposal.keyframes.map((point, index) => {
       const edited = { ...point };
       for (const { key } of transformFields) edited[key] = Number(data.get(index + "-" + key));
       edited.frame_offset = Number(data.get(index + "-frame"));
       edited.easing = data.get(index + "-easing") as KeyframeInput["easing"];
       return edited;
     });
-    if (points.some((point, index) => point.scale <= 0 ||
-      (index > 0 && point.frame_offset <= points[index - 1].frame_offset))) {
+  }
+
+  function validOrder(points: KeyframeInput[]) {
+    return points.every((point, index) => point.scale > 0 &&
+      (index === 0 || point.frame_offset > points[index - 1].frame_offset));
+  }
+
+  function updatePreview(event: FormEvent<HTMLFormElement>) {
+    if (!plan || approved) return;
+    const form = event.currentTarget;
+    const points = readEdits(form, plan);
+    setPreviewPoints(!form.querySelector(":invalid") && validOrder(points) ? points : null);
+  }
+
+  function review(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!plan || busy || approved) return;
+    const points = readEdits(event.currentTarget, plan);
+    if (!validOrder(points)) {
       setError("Scale must be greater than zero and frame offsets must increase.");
       setStatus("");
       return;
     }
     setPlan({ ...plan, keyframes: points });
+    setPreviewPoints(points);
     setApproved(true);
     setError("");
     setStatus("Proposal approved. Saved keyframes are unchanged.");
@@ -137,6 +161,11 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
     }
   }
 
+  const previewStart = previewPoints?.[0].frame_offset ?? 0;
+  const previewEnd = previewPoints?.[previewPoints.length - 1].frame_offset ?? 0;
+  const frame = Math.min(previewEnd, Math.max(previewStart, previewFrame ?? previewStart));
+  const motion = previewPoints ? interpolateKeyframes(previewPoints, frame) : null;
+
   return <section id={id} tabIndex={-1} className="ak-panel vl-motion-presets vl-animation-planner" aria-label="Animation planner">
     <div className="ak-section-head"><h3>Animation planner</h3></div>
     <p className="vl-note">Generate an animation proposal for <strong>{layer.name}</strong>.</p>
@@ -163,9 +192,26 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
     </form>
     {error && <div ref={feedback} tabIndex={-1} className="project-error" role="alert">{error}</div>}
     <div className="vl-note" role="status">{status || (pending ? "Generating proposal…" : applying ? "Checking and saving keyframes…" : "")}</div>
-    {plan && <form className="vl-planner-form" onSubmit={review}>
+    {plan && <form className="vl-planner-form" onSubmit={review} onChange={updatePreview}>
       <h4 ref={reviewHeading} tabIndex={-1}>Proposed keyframes</h4>
       <p className="vl-note">{plan.source === "model" ? "Generated by the configured model." : "Generated by the built-in rules."}</p>
+      <section className="vl-proposal-preview" aria-label="Proposal preview">
+        <h4>Preview selected layer</h4>
+        {motion ? <>
+          <div className="vl-proposal-canvas">
+            {layer.visible ? <img alt={layer.name} src={assetImageUrl(scope.projectId, layer.asset_id)}
+              draggable={false} style={{
+                transform: `translate(${motion.position_x / 19.2}%, ${motion.position_y / 10.8}%) rotate(${motion.rotation}deg) scale(${motion.scale})`,
+                opacity: motion.opacity,
+              }} /> : <span>Layer hidden</span>}
+          </div>
+          <label>
+            <span>Preview frame <strong>{frame} / {previewEnd}</strong></span>
+            <input type="range" min={previewStart} max={previewEnd} step={1} value={frame}
+              onChange={event => setPreviewFrame(event.target.valueAsNumber)} />
+          </label>
+        </> : <p className="vl-note">Enter valid keyframe values in increasing frame order to preview the edits.</p>}
+      </section>
       <p className="vl-note">Review the frame offsets, transforms, and interpolation before approving.</p>
       {plan.keyframes.map((point, index) =>
         <fieldset key={index} disabled={approved || locked} className="vl-planner-fields">
