@@ -147,7 +147,7 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
           aria-describedby={id + "-syntax"}
           onChange={event => { setInstruction(event.target.value); resetReview(); }} />
       </label>
-      <p id={id + "-syntax"} className="vl-note">Try “move right by 120 pixels for 12 frames” or “fade out for 8 frames.” Join steps with “then.”</p>
+      <p id={id + "-syntax"} className="vl-note">Try “move right by 120 pixels for 12 frames, then hold for 0.5 seconds.”</p>
       <div className="vl-planner-controls">
         <label>Start frame
           <input required type="number" min={0} max={latestStart} step={1}

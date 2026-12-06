@@ -31,7 +31,7 @@ def test_plans_fades_and_hold_with_relative_offsets():
     assert initial_context.initial.opacity == 0
 
 
-@pytest.mark.parametrize("instruction", ["", "move left", "hold for 0 frames", "hold for 2 seconds"])
+@pytest.mark.parametrize("instruction", ["", "move left", "hold for 0 frames", "hold for 0.5 frames"])
 def test_rejects_unsupported_instructions(instruction):
     with pytest.raises(UnsupportedInstruction):
         plan_animation(instruction, context())
@@ -41,6 +41,19 @@ def test_last_available_frame_is_valid():
     assert plan_animation("hold for 1 frame", context(5)).keyframes[-1].frame_offset == 4
     with pytest.raises(ValidationError, match="beyond the storyboard hold"):
         plan_animation("hold for 2 frames", context(5))
+
+
+def test_seconds_and_frames_can_be_combined_from_a_nonzero_start():
+    plan = plan_animation("hold for 2 seconds, then fade in for 0.5 seconds, then hold for 1 frame", context(70))
+    assert [point.frame_offset for point in plan.keyframes] == [3, 51, 63, 64]
+
+
+def test_seconds_round_to_nearest_frame_with_ties_up():
+    assert plan_animation("hold for 0.0625 seconds", context()).keyframes[-1].frame_offset == 5
+    with pytest.raises(UnsupportedInstruction, match="zero frames"):
+        plan_animation("hold for 0.02 seconds", context())
+    with pytest.raises(ValidationError, match="beyond the storyboard hold"):
+        plan_animation("hold for 2 seconds", context())
 
 
 def test_relative_moves_preserve_other_transforms_and_compose_with_fades():

@@ -14,14 +14,13 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.storyboards import parents
 from app.database.models import StoryboardFrame, Asset, AnimaticAudioClip, AudioAsset, AnimationKeyframe, VisualLayer, VisualLayerKeyframe
-from app.services.animation_interpolation import interpolate
+from app.services.animation_interpolation import FPS, interpolate
 
 router = APIRouter(
     prefix="/projects/{project_id}/seasons/{season_id}/episodes/{episode_id}/scenes/{scene_id}/shots/{shot_id}",
     tags=["Animatic Export"],
 )
 logger = logging.getLogger(__name__)
-FPS = 24
 MAX_FRAMES = FPS * 60 * 10  # ten minutes, bounded synchronous export
 
 

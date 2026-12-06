@@ -1,17 +1,20 @@
 """Generate frame-relative proposals without accessing the database."""
 
 import re
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.v1.visual_layer_keyframes import KeyframeCreate
+from app.services.animation_interpolation import FPS
 
 Easing = Literal["linear", "ease-in", "ease-out", "ease-in-out"]
 ACTION_PATTERN = re.compile(
     r"(?:(?P<action>fade in|fade out|hold)|"
     r"move (?P<direction>left|right|up|down) by (?P<distance>[1-9][0-9]{0,4}) (?:pixel|pixels|px))"
-    r" for (?P<duration>[1-9][0-9]{0,4}) frames?"
+    r" for (?:(?P<frames>[1-9][0-9]{0,4}) frames?|"
+    r"(?P<seconds>[0-9]{1,5}(?:\.[0-9]{1,6})?) seconds?)"
 )
 DIRECTIONS = {
     "left": ("position_x", -1),
@@ -64,7 +67,7 @@ class UnsupportedInstruction(ValueError):
 
 
 def plan_animation(instruction: str, context: PlanningContext) -> AnimationPlan:
-    """Support fades, holds, and relative moves with durations in frames.
+    """Support fades, holds, and relative moves using frames or seconds.
 
     A duration is the difference between two frame offsets. Each fade
     starts from the current opacity and preserves the other transform values.
@@ -82,10 +85,17 @@ def plan_animation(instruction: str, context: PlanningContext) -> AnimationPlan:
         match = ACTION_PATTERN.fullmatch(clause)
         if match is None:
             raise UnsupportedInstruction(
-                "Use 'fade in', 'fade out', 'hold', or 'move right by 120 pixels' followed by 'for N frames'"
+                "Use 'fade in', 'fade out', 'hold', or 'move right by 120 pixels' "
+                "followed by a duration in frames or seconds"
             )
+        if seconds := match["seconds"]:
+            duration = int((Decimal(seconds) * FPS).to_integral_value(rounding=ROUND_HALF_UP))
+            if duration == 0:
+                raise UnsupportedInstruction("Duration rounds to zero frames. Use at least 1 frame.")
+        else:
+            duration = int(match["frames"])
         values = current.model_dump()
-        values["frame_offset"] += int(match["duration"])
+        values["frame_offset"] += duration
         values["opacity"] = {"fade in": 1.0, "fade out": 0.0}.get(match["action"], current.opacity)
         values["easing"] = "linear"
         if direction := match["direction"]:
