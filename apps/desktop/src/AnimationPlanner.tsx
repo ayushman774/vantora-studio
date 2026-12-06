@@ -5,6 +5,8 @@ import { assetImageUrl } from "./assetsApi";
 import { listLayerKeyframes } from "./layerKeyframesApi";
 import { proposeAnimationPlan, type AnimationPlan, type PlanRange, type SavedPlanPoint, type VisualLayer } from "./visualLayersApi";
 
+const PREVIEW_FPS = 24;
+
 const transformFields = [
   { key: "position_x", label: "X position (px)", min: -10000, max: 10000 },
   { key: "position_y", label: "Y position (px)", min: -10000, max: 10000 },
@@ -35,6 +37,7 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
   const [status, setStatus] = useState("");
   const [previewPoints, setPreviewPoints] = useState<KeyframeInput[] | null>(null);
   const [previewFrame, setPreviewFrame] = useState<number | null>(null);
+  const [playFrom, setPlayFrom] = useState<number | null>(null);
   const latestStart = Math.max(0, holdFrames - 2);
   const startValue = start ?? String(Math.min(playhead, latestStart));
   const reviewHeading = useRef<HTMLHeadingElement>(null);
@@ -42,6 +45,25 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
   const hasProposal = plan !== null;
   const locked = pending || applying || busy;
   const conflictHeading = useRef<HTMLHeadingElement>(null);
+  const previewStart = previewPoints?.[0].frame_offset ?? 0;
+  const previewEnd = previewPoints?.[previewPoints.length - 1].frame_offset ?? 0;
+  const frame = Math.min(previewEnd, Math.max(previewStart, previewFrame ?? previewStart));
+  const motion = previewPoints ? interpolateKeyframes(previewPoints, frame) : null;
+
+  useEffect(() => {
+    if (playFrom === null) return;
+    const started = performance.now();
+    let request: number;
+    const advance = (now: number) => {
+      const elapsedFrames = Math.floor(Math.max(0, now - started) * PREVIEW_FPS / 1000);
+      const next = Math.min(previewEnd, playFrom + elapsedFrames);
+      setPreviewFrame(next);
+      if (next === previewEnd) setPlayFrom(null);
+      else request = requestAnimationFrame(advance);
+    };
+    request = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(request);
+  }, [playFrom, previewEnd]);
 
   useEffect(() => {
     if (hasProposal) reviewHeading.current?.focus();
@@ -59,6 +81,7 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
     setPlan(null);
     setPreviewPoints(null);
     setPreviewFrame(null);
+    setPlayFrom(null);
     setApproved(false);
     setConflicts([]);
     setError("");
@@ -103,6 +126,7 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
   function updatePreview(event: FormEvent<HTMLFormElement>) {
     if (!plan || approved) return;
     const form = event.currentTarget;
+    setPlayFrom(null);
     const points = readEdits(form, plan);
     setPreviewPoints(!form.querySelector(":invalid") && validOrder(points) ? points : null);
   }
@@ -133,6 +157,7 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
 
   async function apply(confirmReplacement: boolean) {
     if (!plan || !approved || locked) return;
+    setPlayFrom(null);
     setApplying(true);
     setError("");
     setStatus("");
@@ -161,10 +186,15 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
     }
   }
 
-  const previewStart = previewPoints?.[0].frame_offset ?? 0;
-  const previewEnd = previewPoints?.[previewPoints.length - 1].frame_offset ?? 0;
-  const frame = Math.min(previewEnd, Math.max(previewStart, previewFrame ?? previewStart));
-  const motion = previewPoints ? interpolateKeyframes(previewPoints, frame) : null;
+  function togglePreview() {
+    if (playFrom !== null) {
+      setPlayFrom(null);
+      return;
+    }
+    const startFrame = frame === previewEnd ? previewStart : frame;
+    setPreviewFrame(startFrame);
+    setPlayFrom(startFrame);
+  }
 
   return <section id={id} tabIndex={-1} className="ak-panel vl-motion-presets vl-animation-planner" aria-label="Animation planner">
     <div className="ak-section-head"><h3>Animation planner</h3></div>
@@ -205,11 +235,21 @@ export default function AnimationPlanner({ id, scope, layer, holdFrames, playhea
                 opacity: motion.opacity,
               }} /> : <span>Layer hidden</span>}
           </div>
-          <label>
-            <span>Preview frame <strong>{frame} / {previewEnd}</strong></span>
-            <input type="range" min={previewStart} max={previewEnd} step={1} value={frame}
-              onChange={event => setPreviewFrame(event.target.valueAsNumber)} />
-          </label>
+          <div className="vl-proposal-transport">
+            <button type="button" className="secondary-action" onClick={togglePreview} disabled={applying}>
+              {playFrom === null ? "Play preview" : "Pause preview"}
+            </button>
+            <label>
+              <span>Preview frame <strong>{frame} / {previewEnd}</strong></span>
+              <input type="range" min={previewStart} max={previewEnd} step={1} value={frame}
+                aria-valuetext={`Frame ${frame} of ${previewEnd}`}
+                onChange={event => {
+                  event.stopPropagation();
+                  setPlayFrom(null);
+                  setPreviewFrame(event.target.valueAsNumber);
+                }} />
+            </label>
+          </div>
         </> : <p className="vl-note">Enter valid keyframe values in increasing frame order to preview the edits.</p>}
       </section>
       <p className="vl-note">Review the frame offsets, transforms, and interpolation before approving.</p>
