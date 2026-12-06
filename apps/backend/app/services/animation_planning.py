@@ -8,7 +8,17 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.api.v1.visual_layer_keyframes import KeyframeCreate
 
 Easing = Literal["linear", "ease-in", "ease-out", "ease-in-out"]
-ACTION_PATTERN = re.compile(r"(fade in|fade out|hold) for ([1-9][0-9]{0,4}) frames?")
+ACTION_PATTERN = re.compile(
+    r"(?:(?P<action>fade in|fade out|hold)|"
+    r"move (?P<direction>left|right|up|down) by (?P<distance>[1-9][0-9]{0,4}) (?:pixel|pixels|px))"
+    r" for (?P<duration>[1-9][0-9]{0,4}) frames?"
+)
+DIRECTIONS = {
+    "left": ("position_x", -1),
+    "right": ("position_x", 1),
+    "up": ("position_y", -1),
+    "down": ("position_y", 1),
+}
 
 
 class PlannedKeyframe(KeyframeCreate):
@@ -54,7 +64,7 @@ class UnsupportedInstruction(ValueError):
 
 
 def plan_animation(instruction: str, context: PlanningContext) -> AnimationPlan:
-    """Support fades and holds joined by 'then', with durations in frames.
+    """Support fades, holds, and relative moves with durations in frames.
 
     A duration is the difference between two frame offsets. Each fade
     starts from the current opacity and preserves the other transform values.
@@ -72,18 +82,16 @@ def plan_animation(instruction: str, context: PlanningContext) -> AnimationPlan:
         match = ACTION_PATTERN.fullmatch(clause)
         if match is None:
             raise UnsupportedInstruction(
-                "Use 'fade in', 'fade out', or 'hold' followed by 'for N frames'"
+                "Use 'fade in', 'fade out', 'hold', or 'move right by 120 pixels' followed by 'for N frames'"
             )
-        action, duration = match.groups()
-        opacity = {"fade in": 1.0, "fade out": 0.0}.get(action, current.opacity)
-        current = PlannedKeyframe(
-            **{
-                **current.model_dump(),
-                "frame_offset": current.frame_offset + int(duration),
-                "opacity": opacity,
-                "easing": "linear",
-            }
-        )
+        values = current.model_dump()
+        values["frame_offset"] += int(match["duration"])
+        values["opacity"] = {"fade in": 1.0, "fade out": 0.0}.get(match["action"], current.opacity)
+        values["easing"] = "linear"
+        if direction := match["direction"]:
+            field, sign = DIRECTIONS[direction]
+            values[field] += sign * int(match["distance"])
+        current = PlannedKeyframe(**values)
         keyframes.append(current)
 
     return AnimationPlan(context=context, keyframes=tuple(keyframes))

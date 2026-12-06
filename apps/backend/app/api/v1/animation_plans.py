@@ -75,6 +75,8 @@ def propose_animation_plan(
     except UnsupportedInstruction as exc:
         raise HTTPException(422, str(exc)) from exc
     except ValidationError as exc:
+        if any(error["loc"] in {("position_x",), ("position_y",)} for error in exc.errors()):
+            raise HTTPException(422, "Movement would take the layer outside the supported position range") from exc
         raise HTTPException(422, "Plan extends beyond the storyboard hold") from exc
     except ProviderUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc

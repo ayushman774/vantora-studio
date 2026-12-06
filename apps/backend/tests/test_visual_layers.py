@@ -157,6 +157,19 @@ def test_animation_plan_validates_storyboard_and_layer_scope(layer_client):
         assert response.status_code == 404, response.text
 
 
+def test_relative_move_uses_saved_position_and_reports_position_limits(layer_client):
+    client, layer_url = layer_client
+    assert client.patch(layer_url, json={"position_x": 9950}).status_code == 200
+    url = layer_url + "/animation-plans"
+    response = client.post(url, json={"instruction": "move right by 50 pixels for 4 frames"})
+    assert response.status_code == 200, response.text
+    assert response.json()["keyframes"][-1]["position_x"] == 10000
+    response = client.post(url, json={"instruction": "move right by 51 pixels for 4 frames"})
+    assert response.status_code == 422, response.text
+    assert "position range" in response.json()["detail"]
+    assert client.get(layer_url + "/keyframes").json() == []
+
+
 def test_animation_plan_route_uses_configured_provider(layer_client):
     client, layer_url = layer_client
     calls = []

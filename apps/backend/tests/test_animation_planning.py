@@ -43,6 +43,22 @@ def test_last_available_frame_is_valid():
         plan_animation("hold for 2 frames", context(5))
 
 
+def test_relative_moves_preserve_other_transforms_and_compose_with_fades():
+    plan = plan_animation(
+        "move left by 12 pixels for 2 frames, then move up by 3 px for 1 frame, "
+        "then move right by 9 pixels for 4 frames, then move down by 1 pixel for 1 frame, "
+        "then fade in for 2 frames",
+        context(),
+    )
+    points = plan.keyframes
+    assert [point.frame_offset for point in points] == [3, 5, 6, 10, 11, 13]
+    assert [(point.position_x, point.position_y) for point in points] == [
+        (23, 0), (11, 0), (11, -3), (20, -3), (20, -2), (20, -2),
+    ]
+    assert [point.opacity for point in points] == [0, 0, 0, 0, 0, 1]
+    assert all(point.scale == 1 and point.rotation == 0 for point in points)
+
+
 @pytest.mark.parametrize("field,value", [
     ("frame_offset", "0"),
     ("position_x", float("nan")),

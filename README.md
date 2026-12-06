@@ -28,7 +28,7 @@ From `apps/backend`, run `.\.venv\Scripts\python.exe -m pytest -q`. From `apps/d
 
 ## Animation planning providers
 
-The built-in deterministic planner is the default. It supports fades and holds with durations in frames and runs without network access.
+The built-in deterministic planner is the default and runs without network access. It supports fades, holds, and relative moves with durations in frames. For example, use `move right by 120 pixels for 12 frames, then hold for 4 frames`.
 
 For model-backed planning, configure these values in the backend environment or `apps/backend/.env` and restart the backend:
 
