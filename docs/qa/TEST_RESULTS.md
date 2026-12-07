@@ -13,3 +13,7 @@ Product revision `808a412`, Windows x64. [GitHub CI](https://github.com/ayushman
 | QA-08 live model | Run a configured, authorized model against disposable input and assess its output. | Protocol fixture passed. No authorized live model was used. | BLOCKED |
 
 Startup, window size variations, all legacy module interactions, and measured performance remain separate matrix checks. The Windows suite took 49.99 seconds. Two diagnostic warnings were emitted by the test stack and deliberate rollback scenario.
+
+### V020-03 native apply and history follow-up
+
+On Windows x64, release `808a412` connected to the real FastAPI backend and the disposable QA project after reopening the app. In the layer planner, generated the built-in eight-frame fade, edited the end opacity to 0.5 via keyboard, approved, and confirmed the overlap. Readbacks of saved frame 8 showed 0.5 after Apply, 0 after Undo, and 0.5 after Redo. Frame offsets 0, 8, and 47 remained present, and the outside frame 47 stayed at opacity 1. This passes the draft edit, confirmation, apply, and history scenarios under QA-09. Native pause and replay remain MANUAL_VERIFICATION_REQUIRED.
