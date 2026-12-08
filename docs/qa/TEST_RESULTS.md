@@ -17,3 +17,7 @@ Startup, window size variations, all legacy module interactions, and measured pe
 ### V020-03 native apply and history follow-up
 
 On Windows x64, release `808a412` connected to the real FastAPI backend and the disposable QA project after reopening the app. In the layer planner, generated the built-in eight-frame fade, edited the end opacity to 0.5 via keyboard, approved, and confirmed the overlap. Readbacks of saved frame 8 showed 0.5 after Apply, 0 after Undo, and 0.5 after Redo. Frame offsets 0, 8, and 47 remained present, and the outside frame 47 stayed at opacity 1. This passes the draft edit, confirmation, apply, and history scenarios under QA-09. Native pause and replay remain MANUAL_VERIFICATION_REQUIRED.
+
+### 2026-12-08 — QA-10 edited shot playback
+
+Exported the redone fixture through the real animatic export endpoint. FFprobe reported 1920×1080 H.264 at 24 fps, 48 frames, and a two-second duration. FFmpeg decoded the full clip without errors. Frames 0, 8, 24, and 47 showed the expected opacity and movement with a stationary background. The MP4 was also opened and visually inspected during playback in FFplay. Result is PASS for the single-shot video check. The fixture has no audio, so audio synchronization was outside this check.
