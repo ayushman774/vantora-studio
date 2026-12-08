@@ -1,7 +1,10 @@
 """v0.17 visual layer API ownership, ordering and validation."""
 import json
+import math
 import shutil
+import struct
 import subprocess
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from threading import Barrier
@@ -370,3 +373,57 @@ def test_generated_plan_applies_and_exports_as_animated_mp4(layer_client, tmp_pa
     assert all(red[index] < 60 for index in (0, 10, 11))
     assert all(red[index] > 230 for index in (4, 5, 6))
     assert all(90 < red[index] < 180 for index in (2, 8))
+
+
+@pytest.mark.skipif(
+    not shutil.which("ffmpeg") or not shutil.which("ffprobe"),
+    reason="FFmpeg and FFprobe are required for audio timing verification",
+)
+def test_animatic_export_keeps_audio_aligned_to_shot_frames(layer_client, tmp_path):
+    client, layer_url = layer_client
+    frame_url = layer_url.split("/layers/")[0]
+    shot_url = frame_url.split("/storyboard-frames/")[0]
+    assert client.patch(frame_url, json={"hold_frames": 24}).status_code == 200
+    assert client.patch(layer_url, json={"visible": False}).status_code == 200
+
+    rate = 48000
+    tone = tmp_path / "timing-tone.wav"
+    with wave.open(str(tone), "wb") as wav:
+        wav.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        samples = (round(12000 * math.sin(2 * math.pi * 440 * i / rate)) for i in range(rate))
+        wav.writeframes(struct.pack(f"<{rate}h", *samples))
+
+    asset = client.post(
+        "/api/v1/projects/p/audio-assets",
+        headers={"Content-Type": "audio/wav", "X-Filename": tone.name},
+        content=tone.read_bytes(),
+    )
+    assert asset.status_code == 201, asset.text
+    clip = client.post(shot_url + "/audio-clips", json={
+        "audio_asset_id": asset.json()["id"], "start_frame": 6, "duration_frames": 12,
+    })
+    assert clip.status_code == 201, clip.text
+    response = client.post(shot_url + "/animatic-export")
+    assert response.status_code == 200, response.text
+    movie = tmp_path / "audio-timing.mp4"
+    movie.write_bytes(response.content)
+    probe = subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries",
+        "stream=codec_name,codec_type,r_frame_rate,nb_frames,duration,sample_rate", "-of", "json", str(movie),
+    ], timeout=20)
+    streams = {stream["codec_type"]: stream for stream in json.loads(probe)["streams"]}
+    assert streams["video"]["codec_name"] == "h264"
+    assert streams["video"]["r_frame_rate"] == "24/1"
+    assert streams["video"]["nb_frames"] == "24"
+    assert streams["audio"]["codec_name"] == "aac"
+    assert streams["audio"]["sample_rate"] == str(rate)
+    assert float(streams["audio"]["duration"]) == pytest.approx(0.75, abs=0.03)
+
+    decoded = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-xerror", "-i", str(movie), "-map", "0:a:0",
+        "-ac", "1", "-f", "s16le", "-",
+    ], timeout=20)
+    samples = [sample for (sample,) in struct.iter_unpack("<h", decoded)]
+    onset = next(index for index, sample in enumerate(samples) if abs(sample) > 1000)
+    assert onset / rate == pytest.approx(0.25, abs=0.03)
+    assert max(abs(value) for value in samples[rate // 3: rate // 2]) > 4000

@@ -29,3 +29,7 @@ Windows x64, release `808a412`, real FastAPI and disposable SQLite project. Temp
 ### QA-01, QA-02, QA-04, QA-05, QA-06 — existing data persistence
 
 On Windows x64, created a SQLite backup of the populated disposable project and copied its two artwork files. Compared 13 scoped API reads under v0.19 `d90a3ed`, v0.20 `808a412` after `alembic upgrade head`, and a fresh v0.20 process. All reads matched, including frame 8 at 50% opacity. Logical SQLite contents across 16 tables and both artwork hashes matched the original scratch snapshot. SQLite integrity and foreign-key checks passed. Result is PASS for backend startup, persistence, and existing-data compatibility. This check used the existing migration head and API reads; it did not exercise native editing or an older pre-head schema.
+
+### QA-10 — frame-aligned audio export
+
+On Windows x64, the automated regression uploaded a generated 440 Hz WAV through the project audio API, placed it on a disposable 24-frame shot at frame 6 for 12 frames, and exported a real MP4. FFprobe reported 24 H.264 frames at 24 fps and a 48 kHz AAC track ending at 0.75 seconds. Decoded audio onset was within 30 ms of 0.25 seconds, and FFplay completed audio playback without errors. Result is PASS for the import, placement, and technical synchronization check. This used a test tone and the API, so native import controls and subjective audio quality were outside the check.
