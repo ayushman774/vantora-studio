@@ -25,3 +25,7 @@ Exported the redone fixture through the real animatic export endpoint. FFprobe r
 ### QA-09 native pause, resume, and replay follow-up
 
 Windows x64, release `808a412`, real FastAPI and disposable SQLite project. Temporarily extended the storyboard hold and generated an 18-second horizontal move. The native preview paused at frame 102 of 432 and stayed there across repeated observations. Resume started at 102 and advanced to 432. Replay returned the preview to 0 and switched the control to Pause. Saved frames 0, 8, and 47 remained intact and the original 48-frame hold was restored. Result is PASS for the remaining V020-03 preview controls.
+
+### QA-01, QA-02, QA-04, QA-05, QA-06 — existing data persistence
+
+On Windows x64, created a SQLite backup of the populated disposable project and copied its two artwork files. Compared 13 scoped API reads under v0.19 `d90a3ed`, v0.20 `808a412` after `alembic upgrade head`, and a fresh v0.20 process. All reads matched, including frame 8 at 50% opacity. Logical SQLite contents across 16 tables and both artwork hashes matched the original scratch snapshot. SQLite integrity and foreign-key checks passed. Result is PASS for backend startup, persistence, and existing-data compatibility. This check used the existing migration head and API reads; it did not exercise native editing or an older pre-head schema.
