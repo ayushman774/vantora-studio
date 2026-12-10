@@ -14,14 +14,13 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.storyboards import parents
 from app.database.models import StoryboardFrame, Asset, AnimaticAudioClip, AudioAsset, AnimationKeyframe, VisualLayer, VisualLayerKeyframe
-from app.services.animation_interpolation import interpolate
+from app.services.animation_interpolation import FPS, interpolate
 
 router = APIRouter(
     prefix="/projects/{project_id}/seasons/{season_id}/episodes/{episode_id}/scenes/{scene_id}/shots/{shot_id}",
     tags=["Animatic Export"],
 )
 logger = logging.getLogger(__name__)
-FPS = 24
 MAX_FRAMES = FPS * 60 * 10  # ten minutes, bounded synchronous export
 
 
@@ -255,7 +254,8 @@ def render_mp4(sources: list[tuple[Path | None, int, str, int, str, str]], outpu
                 ], check=True, capture_output=True, timeout=600)
                 blended = workspace / f"blended-{index:04d}.mp4"
                 length = dissolve_frames(duration)
-                alpha = f"min(1,(N+1)/({length}+1))"
+                # Blend counts output frames from one, like preview's elapsed + 1.
+                alpha = f"min(1,N/({length}+1))"
                 expression = f"A*(1-{alpha})+B*{alpha}"
                 subprocess.run([
                     ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",

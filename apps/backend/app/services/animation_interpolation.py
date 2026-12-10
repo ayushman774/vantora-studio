@@ -5,6 +5,8 @@ owns easing for its segment, matching the desktop preview.
 """
 from dataclasses import dataclass
 
+FPS = 24
+
 @dataclass(frozen=True)
 class Transform:
     position_x: float = 0.0

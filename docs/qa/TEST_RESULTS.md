@@ -1,0 +1,43 @@
+# Test results
+
+## 2026-12-10 — QA-10 camera and dissolve regression
+
+On Windows x64, exported two 12-frame storyboard images through the real API. The test initially reproduced a one-frame mismatch between export and desktop cross-dissolve timing. After the fix, all 24 frames decoded, the zoom displaced the outgoing marker, four progressively blended frames preceded the clean incoming image, and FFprobe reported 1080p H.264 at 24 fps for one second. Representative frames were visually inspected. Result is PASS for camera motion and cross-dissolve export. This backend fix was tested through the API and FFmpeg; the native export button was not exercised in this run.
+
+### QA-10 native Export follow-up
+
+Windows x64, native desktop `808a412`, corrected backend `94ea4ae`, and a separate copy of the two-frame transition fixture. Opened the storyboard and clicked Export Cinematic MP4. The control showed Rendering MP4 during the request and re-enabled when it completed. The native download appeared in Downloads and had the same SHA-256 as the backend export. The downloaded MP4 decoded all 24 frames at 1080p/24 fps. Frames 12–15 showed the four expected blends and frame 16 showed the clean incoming image. Result is PASS for the native export action and downloaded file.
+
+## 2026-12-07 — v0.20 audit and baseline
+
+Product revision `808a412`, Windows x64. [GitHub CI](https://github.com/ayushman774/vantora-studio/pull/21/checks) and local commands are the evidence sources. The release verification uses a disposable SQLite project and local artwork.
+
+| ID | Steps and expected result | Observation | Result |
+| --- | --- | --- | --- |
+| QA-08 | Run the full backend suite and send a mixed-unit movement request to the real scoped planner. Expect 110 passing tests and frames 0, 12, 16. | 110 passed. A 120 px move advanced from −500 to −380, then held. | PASS |
+| QA-09 | Open the packaged release, connect to the disposable backend, and generate a 600 px move over 1 second followed by a 0.5-second hold. Play, scrub, approve, and cancel replacement. | Native UI rendered the artwork, reached frame 36, then showed intermediate frame 13. Approval exposed Apply, overlap exposed both choices, and Keep saved keyframes left frames 0, 8, 47 intact. Relevant backend requests returned 200; cancellation issued no apply request. CI and earlier Chrome fixture checks passed. Native draft editing, pause/replay, and confirmed apply/history on this revision remain separate. | MANUAL_VERIFICATION_REQUIRED |
+| QA-10 | Run the FFmpeg round-trip test. Expect 1080p H.264 at 24 fps and the expected fade/hold samples. | Real decode test passed within the backend suite. Native visual playback on this revision remains pending. | MANUAL_VERIFICATION_REQUIRED |
+| QA-11 | Build the latest x64 installer and open its release executable. Expect a native window. | NSIS build completed and the release window opened. Install and upgrade of this exact package have separate acceptance checks. | MANUAL_VERIFICATION_REQUIRED |
+| QA-08 live model | Run a configured, authorized model against disposable input and assess its output. | Protocol fixture passed. No authorized live model was used. | BLOCKED |
+
+Startup, window size variations, all legacy module interactions, and measured performance remain separate matrix checks. The Windows suite took 49.99 seconds. Two diagnostic warnings were emitted by the test stack and deliberate rollback scenario.
+
+### V020-03 native apply and history follow-up
+
+On Windows x64, release `808a412` connected to the real FastAPI backend and the disposable QA project after reopening the app. In the layer planner, generated the built-in eight-frame fade, edited the end opacity to 0.5 via keyboard, approved, and confirmed the overlap. Readbacks of saved frame 8 showed 0.5 after Apply, 0 after Undo, and 0.5 after Redo. Frame offsets 0, 8, and 47 remained present, and the outside frame 47 stayed at opacity 1. Result is PASS for draft edit, confirmation, apply, and history under QA-09.
+
+### 2026-12-08 — QA-10 edited shot playback
+
+Exported the redone fixture through the real animatic export endpoint. FFprobe reported 1920×1080 H.264 at 24 fps, 48 frames, and a two-second duration. FFmpeg decoded the full clip without errors. Frames 0, 8, 24, and 47 showed the expected opacity and movement with a stationary background. The MP4 was also opened and visually inspected during playback in FFplay. Result is PASS for the single-shot video check. The fixture has no audio, so audio synchronization was outside this check.
+
+### QA-09 native pause, resume, and replay follow-up
+
+Windows x64, release `808a412`, real FastAPI and disposable SQLite project. Temporarily extended the storyboard hold and generated an 18-second horizontal move. The native preview paused at frame 102 of 432 and stayed there across repeated observations. Resume started at 102 and advanced to 432. Replay returned the preview to 0 and switched the control to Pause. Saved frames 0, 8, and 47 remained intact and the original 48-frame hold was restored. Result is PASS for the remaining V020-03 preview controls.
+
+### QA-01, QA-02, QA-04, QA-05, QA-06 — existing data persistence
+
+On Windows x64, created a SQLite backup of the populated disposable project and copied its two artwork files. Compared 13 scoped API reads under v0.19 `d90a3ed`, v0.20 `808a412` after `alembic upgrade head`, and a fresh v0.20 process. All reads matched, including frame 8 at 50% opacity. Logical SQLite contents across 16 tables and both artwork hashes matched the original scratch snapshot. SQLite integrity and foreign-key checks passed. Result is PASS for backend startup, persistence, and existing-data compatibility. This check used the existing migration head and API reads; it did not exercise native editing or an older pre-head schema.
+
+### QA-10 — frame-aligned audio export
+
+On Windows x64, the automated regression uploaded a generated 440 Hz WAV through the project audio API, placed it on a disposable 24-frame shot at frame 6 for 12 frames, and exported a real MP4. FFprobe reported 24 H.264 frames at 24 fps and a 48 kHz AAC track ending at 0.75 seconds. Decoded audio onset was within 30 ms of 0.25 seconds, and FFplay completed audio playback without errors. Result is PASS for the import, placement, and technical synchronization check. This used a test tone and the API, so native import controls and subjective audio quality were outside the check.
