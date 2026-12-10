@@ -254,7 +254,8 @@ def render_mp4(sources: list[tuple[Path | None, int, str, int, str, str]], outpu
                 ], check=True, capture_output=True, timeout=600)
                 blended = workspace / f"blended-{index:04d}.mp4"
                 length = dissolve_frames(duration)
-                alpha = f"min(1,(N+1)/({length}+1))"
+                # Blend counts output frames from one, like preview's elapsed + 1.
+                alpha = f"min(1,N/({length}+1))"
                 expression = f"A*(1-{alpha})+B*{alpha}"
                 subprocess.run([
                     ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",

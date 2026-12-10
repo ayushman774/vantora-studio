@@ -1,5 +1,9 @@
 # Test results
 
+## 2026-12-10 — QA-10 camera and dissolve regression
+
+On Windows x64, exported two 12-frame storyboard images through the real API. The test initially reproduced a one-frame mismatch between export and desktop cross-dissolve timing. After the fix, all 24 frames decoded, the zoom displaced the outgoing marker, four progressively blended frames preceded the clean incoming image, and FFprobe reported 1080p H.264 at 24 fps for one second. Representative frames were visually inspected. Result is PASS for camera motion and cross-dissolve export. This backend fix was tested through the API and FFmpeg; the native export button was not exercised in this run.
+
 ## 2026-12-07 — v0.20 audit and baseline
 
 Product revision `808a412`, Windows x64. [GitHub CI](https://github.com/ayushman774/vantora-studio/pull/21/checks) and local commands are the evidence sources. The release verification uses a disposable SQLite project and local artwork.

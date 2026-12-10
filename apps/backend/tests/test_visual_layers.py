@@ -427,3 +427,59 @@ def test_animatic_export_keeps_audio_aligned_to_shot_frames(layer_client, tmp_pa
     onset = next(index for index, sample in enumerate(samples) if abs(sample) > 1000)
     assert onset / rate == pytest.approx(0.25, abs=0.03)
     assert max(abs(value) for value in samples[rate // 3: rate // 2]) > 4000
+
+
+@pytest.mark.skipif(
+    not shutil.which("ffmpeg"), reason="FFmpeg is required for real camera and transition verification",
+)
+def test_animatic_export_preserves_camera_motion_and_dissolve_timing(layer_client, tmp_path):
+    client, layer_url = layer_client
+    frame_url = layer_url.split("/layers/")[0]
+    shot_url = frame_url.split("/storyboard-frames/")[0]
+
+    def upload(name, artwork):
+        path = tmp_path / name
+        artwork.save(path)
+        response = client.post("/api/v1/projects/p/assets", content=path.read_bytes(), headers={
+            "Content-Type": "image/png", "X-Filename": name,
+        })
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    outgoing = Image.new("RGB", (1920, 1080), (255, 0, 0))
+    ImageDraw.Draw(outgoing).rectangle((390, 450, 450, 630), fill=(0, 255, 0))
+    red_asset = upload("camera-target.png", outgoing)
+    blue_asset = upload("incoming.png", Image.new("RGB", (1920, 1080), (0, 0, 255)))
+    assert client.patch(layer_url, json={"visible": False}).status_code == 200
+    assert client.patch(frame_url, json={
+        "asset_id": red_asset, "hold_frames": 12, "camera_motion": "zoom-in",
+        "motion_intensity": 200,
+    }).status_code == 200
+    incoming = client.post(shot_url + "/storyboard-frames", json={
+        "number": 2, "title": "Incoming shot", "asset_id": blue_asset,
+        "hold_frames": 12, "transition": "cross-dissolve",
+    })
+    assert incoming.status_code == 201, incoming.text
+
+    response = client.post(shot_url + "/animatic-export")
+    assert response.status_code == 200, response.text
+    movie = tmp_path / "camera-dissolve.mp4"
+    movie.write_bytes(response.content)
+    width, height = 192, 108
+    decoded = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-xerror", "-i", str(movie), "-vf", f"scale={width}:{height}",
+        "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+    ], timeout=20)
+    assert len(decoded) == 24 * width * height * 3
+
+    def pixel(frame, x, y):
+        offset = ((frame * height + y) * width + x) * 3
+        return tuple(decoded[offset:offset + 3])
+
+    assert pixel(0, 42, 54)[1] > 200
+    assert pixel(11, 42, 54)[0] > 200
+    assert pixel(11, 96, 54)[0] > 230
+    blends = [pixel(frame, 96, 54) for frame in range(12, 16)]
+    assert all(red > 30 and blue > 30 for red, _, blue in blends)
+    assert all(a[0] > b[0] and a[2] < b[2] for a, b in zip(blends, blends[1:]))
+    assert pixel(16, 96, 54)[2] > 230
