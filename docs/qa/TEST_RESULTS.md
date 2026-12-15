@@ -1,5 +1,9 @@
 # Test results
 
+## 2026-12-15 — QA-03 and QA-10 native audio import and export
+
+Windows x64, native desktop `808a412`, corrected backend `94ea4ae`, and the disposable transition fixture. Imported the generated WAV through the Windows file picker, selected it in the storyboard soundtrack menu by keyboard, and saved a start of frame 6 and length of 12. API readback confirmed the clip settings and matched the source WAV SHA-256. After restarting the desktop and backend, the storyboard still displayed the soundtrack. Export Cinematic MP4 created a Downloads file whose SHA-256 matched the backend render. Decoding confirmed 24 video frames, the four cross-dissolve frames, AAC onset at 0.2501 seconds, and audio-track duration of 0.750 seconds. Result is PASS for native WAV import, saved placement, restart persistence, and synchronized export. Subjective audio quality and other import workflows remain separate.
+
 ## 2026-12-10 — QA-10 camera and dissolve regression
 
 On Windows x64, exported two 12-frame storyboard images through the real API. The test initially reproduced a one-frame mismatch between export and desktop cross-dissolve timing. After the fix, all 24 frames decoded, the zoom displaced the outgoing marker, four progressively blended frames preceded the clean incoming image, and FFprobe reported 1080p H.264 at 24 fps for one second. Representative frames were visually inspected. Result is PASS for camera motion and cross-dissolve export. This backend fix was tested through the API and FFmpeg; the native export button was not exercised in this run.
