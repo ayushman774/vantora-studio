@@ -268,15 +268,15 @@ def render_mp4(sources: list[tuple[Path | None, int, str, int, str, str]], outpu
                 ], check=True, capture_output=True, timeout=600)
                 segment = blended
             segments.append(segment)
-        # FFmpeg concat files require single-quote escaping; segment paths are
-        # generated under our own temporary directory rather than user input.
+        # Keep the manifest and segment paths relative to the working directory.
+        # FFmpeg can misinterpret '#' in an absolute manifest path as a URL fragment.
         manifest = workspace / "segments.txt"
         manifest.write_text("".join("file '" + segment.name + "'\n" for segment in segments), encoding="utf-8")
         subprocess.run([
             ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-            "-f", "concat", "-safe", "1", "-i", str(manifest),
-            "-c", "copy", "-movflags", "+faststart", str(output),
-        ], check=True, capture_output=True, timeout=600)
+            "-f", "concat", "-safe", "1", "-i", manifest.name,
+            "-c", "copy", "-movflags", "+faststart", str(output.absolute()),
+        ], cwd=workspace, check=True, capture_output=True, timeout=600)
 
 
 

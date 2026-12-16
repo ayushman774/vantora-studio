@@ -325,7 +325,7 @@ def test_simultaneous_applies_leave_only_the_winning_keyframes(layer_client):
     not shutil.which("ffmpeg") or not shutil.which("ffprobe"),
     reason="FFmpeg and FFprobe are required for the real MP4 round trip",
 )
-def test_generated_plan_applies_and_exports_as_animated_mp4(layer_client, tmp_path):
+def test_generated_plan_applies_and_exports_as_animated_mp4(layer_client, tmp_path, monkeypatch):
     client, layer_url = layer_client
     frame_url = layer_url.split("/layers/")[0]
     shot_url = frame_url.split("/storyboard-frames/")[0]
@@ -350,6 +350,9 @@ def test_generated_plan_applies_and_exports_as_animated_mp4(layer_client, tmp_pa
     })
     assert applied.status_code == 200, applied.text
 
+    render_temp = tmp_path / "render # segments"
+    render_temp.mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(render_temp))
     response = client.post(shot_url + "/animatic-export")
     assert response.status_code == 200, response.text
     assert response.headers["content-type"] == "video/mp4"

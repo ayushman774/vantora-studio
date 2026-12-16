@@ -13,6 +13,6 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | QA-07 | Presets, preserve/update/replace policies, undo and redo | Conflicts are explicit and history restores matching state |
 | QA-08 | Planner syntax, provider response, timing, transforms, scope, fallback | Invalid input fails clearly and proposals identify their source |
 | QA-09 | Draft editing, preview playback, approval, apply, cancel, conflicts, concurrency, history | Draft preview leaves saved data intact and confirmed apply is atomic |
-| QA-10 | MP4 render, export, playback, transitions, audio synchronization | Output decodes and matches expected timing and layers |
+| QA-10 | MP4 render, export, playback, transitions, audio synchronization | Output decodes and matches expected timing and layers, including when the render workspace path contains # |
 | QA-11 | Installation, upgrade, window sizing, keyboard focus | Latest build starts and existing data remains usable |
 | QA-12 | Director, story memory, generation, voice, synchronization, episode assembly | NOT_IMPLEMENTED until introduced by the roadmap |

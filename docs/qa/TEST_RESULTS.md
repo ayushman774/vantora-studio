@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-16 — QA-10 export from Windows temporary paths
+
+Three real MP4 regressions initially returned HTTP 500 on Windows x64. FFmpeg resolved relative segments against the wrong parent when the absolute concat manifest path contained `#`. Running concat from the render workspace with a relative manifest fixed all three exports. The complete backend suite passed (112 tests), and the animated MP4 round trip passed separately with an explicit `render # segments` temporary parent. These checks used real FFmpeg and FFprobe. Native image import and native verification of this export fix remain pending.
+
 ## 2026-12-15 — QA-03 and QA-10 native audio import and export
 
 Windows x64, native desktop `808a412`, corrected backend `94ea4ae`, and the disposable transition fixture. Imported the generated WAV through the Windows file picker, selected it in the storyboard soundtrack menu by keyboard, and saved a start of frame 6 and length of 12. API readback confirmed the clip settings and matched the source WAV SHA-256. After restarting the desktop and backend, the storyboard still displayed the soundtrack. Export Cinematic MP4 created a Downloads file whose SHA-256 matched the backend render. Decoding confirmed 24 video frames, the four cross-dissolve frames, AAC onset at 0.2501 seconds, and audio-track duration of 0.750 seconds. Result is PASS for native WAV import, saved placement, restart persistence, and synchronized export. Subjective audio quality and other import workflows remain separate.
