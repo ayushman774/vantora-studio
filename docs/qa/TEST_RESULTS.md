@@ -1,5 +1,11 @@
 # Test results
 
+### 2026-12-16 — Native motion preset policies and history
+
+With the Windows app from `cd7cd63` and the disposable FastAPI project, applied Slide in to the Hero layer over frames 0–11. Preserve created endpoints at X −500 and 0 with ease-in-out, then rejected a second apply at the occupied frames. Update changed X to −1000 and −500 and kept both keyframe IDs. Undo restored the first positions, and Redo restored the update. Replace listed the two affected keyframes and the correct range. Cancelling left both updated positions saved. These checks used a hidden fixture layer and verified saved data and timeline values. Confirmed replacement and visual playback of the layer remain open.
+
+The conflict and success messages appeared above the timeline, outside the visible area near Apply. The desktop change places preset feedback beside Apply. In the rebuilt Windows app, the Preserve conflict was visible directly above Apply without scrolling. TypeScript, Vite, and the native release build passed, as did 11 backend animation render tests. CI passed for `cd7cd63`.
+
 ### 2026-12-16 — Projects recovery and image restart follow-up
 
 - QA-01 PASS for in-place project recovery on the rebuilt Windows x64 app with the disposable FastAPI fixture. With the backend stopped, Projects showed the connection error and Retry loading projects. Retrying while offline returned the same action. After starting FastAPI and rechecking its sidebar status, retry cleared the error and loaded the original project without navigation. Open project took the tester into the saved workspace. The TypeScript, Vite, and native release builds passed.

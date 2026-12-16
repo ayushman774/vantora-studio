@@ -106,6 +106,7 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
  async function applyPlan(layerId:string, range:PlanRange, expected:SavedPlanPoint[], proposal:KeyframeInput[]) {
   setBusy(true);
   setError("");
+  setPresetError("");
   setSuccess("");
   try {
    const updated=await applyAnimationRange(scope,layerId,range,expected,proposal);
@@ -169,7 +170,9 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
  const [keyDraft,setKeyDraft]=useState<(KeyframeInput&{id?:string})|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
+ const [presetError,setPresetError]=useState("");
  const [success,setSuccess]=useState("");
+ useEffect(()=>{setPresetError("");setSuccess("");},[scopeKey,selected]);
  const images=assets.filter(asset=>asset.media_type.startsWith("image/"));
  async function refreshTimeline(items:VisualLayer[]){
   const entries=await Promise.all(items.map(async layer=>[layer.id,await listLayerKeyframes(scope,layer.id)] as const));
@@ -283,12 +286,12 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
  async function applyPreset(){
   if(!selected||!draft||busy)return;
   const layerId=selected,start=presetStart,end=presetEnd;
-  setSuccess("");
+  setSuccess("");setPresetError("");setError("");
   if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end>=holdFrames||start>=end){
-   setError("Choose two different frames within the current shot.");return;
+   setPresetError("Choose two different frames within the current shot.");return;
   }
   // Fetch current server state before checking collisions; the timeline may be stale.
-  setBusy(true);setError("");
+  setBusy(true);
   const created:string[]=[];
   const modified:{id:string;before:KeyframeInput}[]=[];
   const removed:KeyframeInput[]=[];
@@ -331,7 +334,7 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
    const restore=await Promise.allSettled(removed.map(point=>createLayerKeyframe(scope,layerId,point)));
    try{await loadPoints(layerId);}catch{/* preserve original error */}
    const rollbackFailed=[...rollback,...restore].some(item=>item.status==="rejected");
-   setError((err instanceof Error?err.message:"Could not apply motion preset")+(rollbackFailed?" Recovery was incomplete; inspect the timeline before continuing.":""));
+   setPresetError((err instanceof Error?err.message:"Could not apply motion preset")+(rollbackFailed?" Recovery was incomplete; inspect the timeline before continuing.":""));
   }finally{setBusy(false);}
  }
  function numeric(key:"layer_order"|"position_x"|"position_y"|"scale"|"rotation"|"opacity",value:number){
@@ -347,7 +350,6 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
    <button className="primary-action" type="button" disabled={loading||busy||!images.length} onClick={add}><Plus size={15}/> Add layer</button>
   </header>
   {error&&<div className="project-error" role="alert">{error}</div>}
-  {success&&<div className="vl-success" role="status" aria-live="polite">{success}</div>}
   <div className="vl-history-toolbar" aria-label="Animation history controls">
    <button type="button" className="secondary-action" disabled={busy||undoStack.current.length===0} onClick={()=>void historyStep(true)}><Undo2 size={15}/> Undo animation</button>
    <button type="button" className="secondary-action" disabled={busy||redoStack.current.length===0} onClick={()=>void historyStep(false)}><Redo2 size={15}/> Redo animation</button>
@@ -416,6 +418,8 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
       <option value="replace">Replace all keyframes in range (confirm)</option>
      </select></label>
      <p className="vl-note vl-conflict-help">{presetConflict==="preserve"?"Existing animation is untouched. Both endpoints must be free.":presetConflict==="update"?"Only matching start and end frames are updated; other keyframes stay unchanged.":"All keyframes between the start and end frames will be removed after confirmation."}</p>
+     {presetError&&<div className="project-error" role="alert">{presetError}</div>}
+     {success&&<div className="vl-success" role="status">{success}</div>}
      <button type="button" className="primary-action" disabled={busy||holdFrames<2} onClick={()=>void applyPreset()}>Apply motion preset</button>
     </section>}
     {plannerLayer && <AnimationPlanner
