@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-17 — Native visual layer transforms and stack order
+
+QA-05 passed for layer creation, transform editing, ordering, and storyboard compositing in Windows build `1ef0493` with the disposable FastAPI project. Created QA Overlay from the previously imported PNG with X 240, Y −120, scale 0.75, rotation 30°, and opacity 0.55. The inspector showed the transformed artwork before saving. Moved Hero from stack order 0 to 2 and observed it move above QA Overlay (order 1) in the stack and timeline. The API returned the saved transforms and visibility and confirmed Hero still had offsets 0, 6, and 7. Reopening the storyboard showed both characters over the base image, including the smaller, rotated, translucent overlay. Layer deletion and pixel-level occlusion between these two layers were outside this run.
+
 ### 2026-12-16 — Native timeline and character positioning
 
 QA-06 passed for the exercised Windows x64 timeline controls with FastAPI and the disposable Test project. Changed the Hero layer to the imported PNG and saved it as visible. The character rendered at different horizontal positions at the first, intermediate, and last frames. Non-looping playback stopped at frame 11 and looped playback continued until paused. Dragging the last keyframe from frame 11 to 7 preserved its ID and easing. Dropping it onto occupied frame 0 preserved both saved offsets. Dragging the rendered character at paused frame 6 created a linear keyframe at X −156 and Y −237. A scoped API readback confirmed the visible asset and offsets 0, 6, and 7.
