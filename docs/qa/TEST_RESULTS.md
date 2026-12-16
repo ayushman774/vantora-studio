@@ -1,5 +1,10 @@
 # Test results
 
+### 2026-12-16 — Projects recovery and image restart follow-up
+
+- QA-01 PASS for in-place project recovery on the rebuilt Windows x64 app with the disposable FastAPI fixture. With the backend stopped, Projects showed the connection error and Retry loading projects. Retrying while offline returned the same action. After starting FastAPI and rechecking its sidebar status, retry cleared the error and loaded the original project without navigation. Open project took the tester into the saved workspace. The TypeScript, Vite, and native release builds passed.
+- QA-03 PASS for image restart persistence. After restarting both processes, the imported Concept PNG remained in the Test project and rendered in the Asset Library preview.
+
 ### 2026-12-16 — Native image import and Windows MP4 path verification
 
 - QA-03 PASS for native PNG import and reopen. In the Windows x64 Tauri build from `808a412`, imported the disposable `hero.png` using the Windows picker. The Concept asset appeared in the Test project, its transparent illustration rendered in the preview, and it reappeared after leaving and reopening Assets. The scoped API returned the 3,749-byte PNG with the same SHA-256 as the original. Full app restart and picker cancellation were outside this run.
