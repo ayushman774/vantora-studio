@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-17 — Native MP4 export with two composited layers
+
+QA-10 passed for the two-layer fixture. From the Windows app built at `1ef0493`, used Export Cinematic MP4 on the Test storyboard. FastAPI returned HTTP 200 and the app downloaded a 61,724-byte file. FFprobe reported 24 H.264 frames at 1920×1080 and 24 fps plus 0.75 seconds of AAC. FFmpeg decoded both streams without errors. First-frame samples at the opaque Hero and translucent overlay locations were (245, 198, 164) and (249, 108, 90), while both locations were red in the earlier render of the same shot. The final frame sampled blue. Decoded audio matched the prior export sample for sample. This run checked decoded output and the editor's rendered composition. Pixel-level occlusion between intersecting layers remains open. All 38 focused animation-render and visual-layer backend tests passed, with the expected warning from the rollback test.
+
 ### 2026-12-17 — Native visual layer transforms and stack order
 
 QA-05 passed for layer creation, transform editing, ordering, and storyboard compositing in Windows build `1ef0493` with the disposable FastAPI project. Created QA Overlay from the previously imported PNG with X 240, Y −120, scale 0.75, rotation 30°, and opacity 0.55. The inspector showed the transformed artwork before saving. Moved Hero from stack order 0 to 2 and observed it move above QA Overlay (order 1) in the stack and timeline. The API returned the saved transforms and visibility and confirmed Hero still had offsets 0, 6, and 7. Reopening the storyboard showed both characters over the base image, including the smaller, rotated, translucent overlay. Layer deletion and pixel-level occlusion between these two layers were outside this run.
