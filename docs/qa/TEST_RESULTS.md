@@ -1,5 +1,11 @@
 # Test results
 
+### 2026-12-16 — Native image import and Windows MP4 path verification
+
+- QA-03 PASS for native PNG import and reopen. In the Windows x64 Tauri build from `808a412`, imported the disposable `hero.png` using the Windows picker. The Concept asset appeared in the Test project, its transparent illustration rendered in the preview, and it reappeared after leaving and reopening Assets. The scoped API returned the 3,749-byte PNG with the same SHA-256 as the original. Full app restart and picker cancellation were outside this run.
+- QA-10 PASS for the Windows temporary-path fix. Ran FastAPI from `0ec6b2f` with TEMP and TMP pointing at `render # native`. Export Cinematic MP4 returned HTTP 200 and produced a new 38,228-byte download. FFprobe measured 24 H.264 frames at 1920×1080 and 24 fps with a 0.75-second AAC track. FFmpeg decoded both streams without errors. The file matched the previously verified soundtrack export byte for byte.
+- QA-01 FAIL for project list recovery. Opened Projects while the backend was unavailable. After FastAPI started, the sidebar recheck reported Ready, while Projects continued to display the connection error and empty state. Navigating away and returning loaded the Test project. Track in the remaining native regression work.
+
 ### 2026-12-16 — QA-10 export from Windows temporary paths
 
 Three real MP4 regressions initially returned HTTP 500 on Windows x64. FFmpeg resolved relative segments against the wrong parent when the absolute concat manifest path contained `#`. Running concat from the render workspace with a relative manifest fixed all three exports. The complete backend suite passed (112 tests), and the animated MP4 round trip passed separately with an explicit `render # segments` temporary parent. These checks used real FFmpeg and FFprobe. Native image import and native verification of this export fix remain pending.
