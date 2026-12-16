@@ -9,7 +9,7 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | QA-03 | Asset and audio libraries, native imports | Supported files import and reopen within their project |
 | QA-04 | Scenes, shots, storyboards, camera motion, transitions | Editing and timeline settings persist |
 | QA-05 | Visual layer CRUD, ordering, visibility, position, scale, rotation, opacity | Composite and saved transforms match the editor |
-| QA-06 | Keyframe CRUD, drag, easing, scrubbing, playback, loop, first and last frame | Saved and previewed timing agree |
+| QA-06 | Keyframe CRUD, drag, easing, scrubbing, playback, loop, first and last frame | Saved and previewed timing agree, keyframes cannot be dragged onto occupied offsets, and preview coordinates stay readable |
 | QA-07 | Presets, preserve/update/replace policies, undo and redo | Preset feedback appears by Apply, replacement requires confirmation, and history restores saved state |
 | QA-08 | Planner syntax, provider response, timing, transforms, scope, fallback | Invalid input fails clearly and proposals identify their source |
 | QA-09 | Draft editing, preview playback, approval, apply, cancel, conflicts, concurrency, history | Draft preview leaves saved data intact and confirmed apply is atomic |

@@ -1,5 +1,11 @@
 # Test results
 
+### 2026-12-16 — Native timeline and character positioning
+
+QA-06 passed for the exercised Windows x64 timeline controls with FastAPI and the disposable Test project. Changed the Hero layer to the imported PNG and saved it as visible. The character rendered at different horizontal positions at the first, intermediate, and last frames. Non-looping playback stopped at frame 11 and looped playback continued until paused. Dragging the last keyframe from frame 11 to 7 preserved its ID and easing. Dropping it onto occupied frame 0 preserved both saved offsets. Dragging the rendered character at paused frame 6 created a linear keyframe at X −156 and Y −237. A scoped API readback confirmed the visible asset and offsets 0, 6, and 7.
+
+The caption exposed full floating-point interpolation values. The display fix limits coordinates to two decimal places while preserving the underlying transforms. On December 17, the rebuilt Windows app reopened the saved layer and all three offsets after both processes restarted. Scrubbing to frame 4 reported X −374.81 and Y −175.56 while the character rendered at the interpolated position. TypeScript, Vite, the native release build, and all 11 backend animation-render tests passed.
+
 ### 2026-12-16 — Native motion preset policies and history
 
 With the Windows app from `cd7cd63` and the disposable FastAPI project, applied Slide in to the Hero layer over frames 0–11. Preserve created endpoints at X −500 and 0 with ease-in-out, then rejected a second apply at the occupied frames. Update changed X to −1000 and −500 and kept both keyframe IDs. Undo restored the first positions, and Redo restored the update. Replace listed the two affected keyframes and the correct range. Cancelling left both updated positions saved. These checks used a hidden fixture layer and verified saved data and timeline values. Confirmed replacement and visual playback of the layer remain open.
