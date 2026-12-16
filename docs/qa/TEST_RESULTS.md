@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-17 — Export stacking where layers overlap
+
+QA-05 and QA-10 passed for decoded overlap in the disposable Windows fixture. Temporarily used the imported opaque blue artwork as the overlay at stack order 1, below the Hero layer, and exported through the real FastAPI endpoint. At the first-frame intersection, the decoded pixel showed Hero RGB (245, 198, 164), while an uncovered pixel showed blue RGB (0, 0, 254). Exporting with the same overlay at order 3 put blue at both pixels. The original artwork, transform, visibility, and order were restored and checked by API readback. This run used the API and FFmpeg for the pixel comparison. The prior native run covered the desktop export control. CI passed for `9e9efe7`.
+
 ### 2026-12-17 — Native MP4 export with two composited layers
 
 QA-10 passed for the two-layer fixture. From the Windows app built at `1ef0493`, used Export Cinematic MP4 on the Test storyboard. FastAPI returned HTTP 200 and the app downloaded a 61,724-byte file. FFprobe reported 24 H.264 frames at 1920×1080 and 24 fps plus 0.75 seconds of AAC. FFmpeg decoded both streams without errors. First-frame samples at the opaque Hero and translucent overlay locations were (245, 198, 164) and (249, 108, 90), while both locations were red in the earlier render of the same shot. The final frame sampled blue. Decoded audio matched the prior export sample for sample. This run checked decoded output and the editor's rendered composition. Pixel-level occlusion between intersecting layers remains open. All 38 focused animation-render and visual-layer backend tests passed, with the expected warning from the rollback test.
