@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-17 — Native image picker cancellation and upload recovery
+
+QA-03 passed for cancellation, malformed input, and recovery in the native Windows Asset Library. Opening the picker and pressing Escape returned to the same four saved assets. Reopening it and choosing synthetic text with a PNG extension returned HTTP 422 and displayed the file-content error without adding an asset. Selecting the valid sky PNG next returned HTTP 201, cleared the error, and displayed the new thumbnail as the fifth asset. The scoped API showed no malformed entry and returned the original SHA-256 for the valid PNG. All three asset and audio library regression tests passed.
+
 ### 2026-12-17 — Export stacking where layers overlap
 
 QA-05 and QA-10 passed for decoded overlap in the disposable Windows fixture. Temporarily used the imported opaque blue artwork as the overlay at stack order 1, below the Hero layer, and exported through the real FastAPI endpoint. At the first-frame intersection, the decoded pixel showed Hero RGB (245, 198, 164), while an uncovered pixel showed blue RGB (0, 0, 254). Exporting with the same overlay at order 3 put blue at both pixels. The original artwork, transform, visibility, and order were restored and checked by API readback. This run used the API and FFmpeg for the pixel comparison. The prior native run covered the desktop export control. CI passed for `9e9efe7`.

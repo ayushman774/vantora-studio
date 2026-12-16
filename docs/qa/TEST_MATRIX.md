@@ -6,7 +6,7 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | --- | --- | --- |
 | QA-01 | Startup, shutdown, navigation, restart, backend recovery | Persisted projects reopen, and a failed project load can be retried in place when the backend returns |
 | QA-02 | Projects, seasons, episodes, characters, references | Scoped CRUD and consistent persisted data |
-| QA-03 | Asset and audio libraries, native imports | Supported files import and reopen within their project |
+| QA-03 | Asset and audio libraries, native imports | Supported files import and reopen within their project. Cancelling import and rejecting malformed input preserve existing assets and allow retry. |
 | QA-04 | Scenes, shots, storyboards, camera motion, transitions | Editing and timeline settings persist |
 | QA-05 | Visual layer CRUD, ordering, visibility, position, scale, rotation, opacity | Composite and saved transforms match the editor |
 | QA-06 | Keyframe CRUD, drag, easing, scrubbing, playback, loop, first and last frame | Saved and previewed timing agree, keyframes cannot be dragged onto occupied offsets, and preview coordinates stay readable |
