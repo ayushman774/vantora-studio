@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-17 — Automatic backend connection indicator recovery
+
+QA-01 passed for automatic status updates in the rebuilt Windows app. Opened Overview with the disposable FastAPI process stopped and observed the offline state. Starting FastAPI turned the sidebar, header, and overview status online without pressing Check connection or changing pages. Stopping FastAPI returned all three indicators to offline. The app polls the existing health endpoint every five seconds, times out stalled requests after three seconds, and shares an in-flight request with manual recheck. The measured native run exercised startup and disconnect. The stalled-response branch was outside this run. TypeScript, Vite, the native release build, and all three backend health and project tests passed.
+
 ### 2026-12-17 — Character profile and reference restart persistence
 
 QA-02 passed for restart persistence. Restarted the scratch Windows app and disposable FastAPI process, reopened Test and Mira QA, and verified the Cartographer role, saved biography, and brass-compass continuity note. The character card and profile showed the saved reference. References listed one image, and the full-size preview rendered it. CI passed for `4e8be53`.

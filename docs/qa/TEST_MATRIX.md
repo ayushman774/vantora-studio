@@ -4,7 +4,7 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 
 | ID | Workflow coverage | Expected behavior |
 | --- | --- | --- |
-| QA-01 | Startup, shutdown, navigation, restart, backend recovery | Persisted projects reopen, and a failed project load can be retried in place when the backend returns |
+| QA-01 | Startup, shutdown, navigation, restart, backend recovery | The connection indicator follows backend availability automatically. Persisted projects reopen, and a failed project load can be retried in place. |
 | QA-02 | Projects, seasons, episodes, characters, references | Scoped CRUD and consistent persisted data |
 | QA-03 | Asset and audio libraries, native imports | Supported files import and reopen within their project. Cancelling import and rejecting malformed input preserve existing assets and allow retry. |
 | QA-04 | Scenes, shots, storyboards, camera motion, transitions | Editing and timeline settings persist |
