@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-17 — Native recovery from a stalled health response
+
+QA-01 passed for a stalled response in Windows build `7bed4a2`. A loopback test server accepted each health request and withheld the response for 25 seconds. The sidebar and Overview displayed Backend health check timed out, and the header showed offline. The fixture recorded five consecutive attempts about five seconds apart, confirming a stalled request did not prevent later attempts. After restoring the disposable FastAPI service, the same Windows window returned to ready automatically. CI passed for the tested build.
+
 ### 2026-12-17 — Automatic backend connection indicator recovery
 
 QA-01 passed for automatic status updates in the rebuilt Windows app. Opened Overview with the disposable FastAPI process stopped and observed the offline state. Starting FastAPI turned the sidebar, header, and overview status online without pressing Check connection or changing pages. Stopping FastAPI returned all three indicators to offline. The app polls the existing health endpoint every five seconds, times out stalled requests after three seconds, and shares an in-flight request with manual recheck. The measured native run exercised startup and disconnect. The stalled-response branch was outside this run. TypeScript, Vite, the native release build, and all three backend health and project tests passed.
