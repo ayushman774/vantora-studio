@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-17 — Native character profile and image reference
+
+QA-02 passed for creating and reopening a character profile, editing continuity notes, and importing a reference. In the Windows app, created Mira QA as a cartographer, saved a biography, and reopened the profile. Edited and saved a continuity note, then verified it under Continuity. Imported the disposable Hero PNG through the native picker on the References tab. The reference appeared in the tab and as the thumbnail when returning to the character list. The scoped API returned the saved profile fields and a reference image with the same SHA-256 as the source. Both character and reference backend regression tests passed. Character deletion, other profile fields, and restart persistence were outside this run.
+
 ### 2026-12-17 — Native image picker cancellation and upload recovery
 
 QA-03 passed for cancellation, malformed input, and recovery in the native Windows Asset Library. Opening the picker and pressing Escape returned to the same four saved assets. Reopening it and choosing synthetic text with a PNG extension returned HTTP 422 and displayed the file-content error without adding an asset. Selecting the valid sky PNG next returned HTTP 201, cleared the error, and displayed the new thumbnail as the fifth asset. The scoped API showed no malformed entry and returned the original SHA-256 for the valid PNG. All three asset and audio library regression tests passed.
