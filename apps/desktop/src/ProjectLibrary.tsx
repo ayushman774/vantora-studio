@@ -15,10 +15,11 @@ export default function Projects() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const refresh = useCallback(async () => {
-    setLoading(true); setError("");
+    setLoading(true); setLoadError("");
     try { setProjects(await listProjects()); }
-    catch (e) { setError(e instanceof Error ? e.message : "Unable to load projects"); }
+    catch (e) { setLoadError(e instanceof Error ? e.message : "Unable to load projects"); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -43,8 +44,14 @@ export default function Projects() {
   return <div className="projects-view">
     <div className="projects-heading"><div><div className="eyebrow">YOUR CREATIVE LIBRARY</div><h1>{active ? active.name : "Projects"}</h1><p className="intro">{active ? "Your project is saved locally and ready for future production tools." : "Every world begins with a project. Create and organize your productions here."}</p></div><div className="projects-actions">{active && <button className="secondary-action" onClick={() => setSelected(null)}><ArrowLeft size={16}/> All projects</button>}<button className="primary-action" onClick={startCreate}><Plus size={17}/> New project</button></div></div>
     {error && <div className="project-error" role="alert">{error}</div>}
+    {loadError && <div className="project-error">
+      <p role="alert">{loadError}</p>
+      <button type="button" className="secondary-action" onClick={() => void refresh()}>
+        <RefreshCw size={15}/> Retry loading projects
+      </button>
+    </div>}
     {showForm && <form className="project-form" onSubmit={submit}><div className="project-form-heading"><h2>{editing ? "Edit project" : "Create project"}</h2><button type="button" className="secondary-action" onClick={() => setShowForm(false)}>Cancel</button></div><label>Project name<input autoFocus required maxLength={160} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Abyssal Throne" /></label><label>Production type<select value={form.project_type} onChange={e => setForm({ ...form, project_type: e.target.value as ProjectInput["project_type"] })}><option value="anime">Anime</option><option value="film">Film</option><option value="series">Series</option><option value="other">Other</option></select></label><label>Description<textarea maxLength={5000} rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="What story will you tell?" /></label><button className="primary-action" disabled={saving} type="submit">{saving ? "Saving…" : editing ? "Save changes" : "Create project"}</button></form>}
-    {loading ? <div className="project-empty">Loading projects…</div> : active ? <section className="cinematic-workspace">
+    {loading ? <div className="project-empty">Loading projects…</div> : loadError && projects.length === 0 ? null : active ? <section className="cinematic-workspace">
       <div className="cinematic-project-header">
         <div><span className="project-type">{active.project_type.toUpperCase()} PROJECT</span><h2>{active.name}</h2><p>{active.description || "No description yet."}</p></div>
         <div className="projects-actions"><button className="secondary-action" onClick={() => startEdit(active)}><Pencil size={15}/> Edit</button><details className="project-menu"><summary aria-label="More project actions"><MoreHorizontal size={19}/></summary><button className="danger-action" onClick={() => void remove(active)}><Trash2 size={15}/> Delete project</button></details></div>

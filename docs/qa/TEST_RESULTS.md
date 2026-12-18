@@ -1,0 +1,114 @@
+# Test results
+
+### 2026-12-17/18 — Confirmed preset replacement and scoped history
+
+The native Replace confirmation was exercised on the disposable Hero layer for frames 0–5. The original build saved two generated endpoints, and a subsequent restart retained offsets 0, 5, 6, and 7. Both outside keyframe IDs survived. Reviewing the preset history implementation showed that Undo and Redo wrote every keyframe on the layer and used multiple independent requests. Preset apply and history now share the existing atomic range endpoint, retaining occupied endpoint IDs, preserving interior keyframes under Preserve and Update, and restricting replacement and history to the reviewed range. The complete backend suite passed (112 tests) and TypeScript, Vite, and native release builds passed.
+
+In the rebuilt Windows app, replaced the endpoints at frames 0 and 5. Saved X values changed from −1500 and −1000 to −2000 and −1500. Undo restored the original values and Redo restored the new values. All four keyframe IDs remained identical, and every persisted field, including update timestamps, matched for the outside frames 6 and 7 through Apply, Undo, and Redo. The test concluded by undoing the edit again. Native Preserve and Update were verified on the earlier implementation and await retest against this shared endpoint.
+
+### 2026-12-17 — Native recovery from a stalled health response
+
+QA-01 passed for a stalled response in Windows build `7bed4a2`. A loopback test server accepted each health request and withheld the response for 25 seconds. The sidebar and Overview displayed Backend health check timed out, and the header showed offline. The fixture recorded five consecutive attempts about five seconds apart, confirming a stalled request did not prevent later attempts. After restoring the disposable FastAPI service, the same Windows window returned to ready automatically. CI passed for the tested build.
+
+### 2026-12-17 — Automatic backend connection indicator recovery
+
+QA-01 passed for automatic status updates in the rebuilt Windows app. Opened Overview with the disposable FastAPI process stopped and observed the offline state. Starting FastAPI turned the sidebar, header, and overview status online without pressing Check connection or changing pages. Stopping FastAPI returned all three indicators to offline. The app polls the existing health endpoint every five seconds, times out stalled requests after three seconds, and shares an in-flight request with manual recheck. The measured native run exercised startup and disconnect. The stalled-response branch was outside this run. TypeScript, Vite, the native release build, and all three backend health and project tests passed.
+
+### 2026-12-17 — Character profile and reference restart persistence
+
+QA-02 passed for restart persistence. Restarted the scratch Windows app and disposable FastAPI process, reopened Test and Mira QA, and verified the Cartographer role, saved biography, and brass-compass continuity note. The character card and profile showed the saved reference. References listed one image, and the full-size preview rendered it. CI passed for `4e8be53`.
+
+QA-01 follow-up remains open for the connection indicator. The app started before FastAPI was ready and showed Backend not running. Once the project loaded successfully, the indicator still displayed the earlier status.
+
+### 2026-12-17 — Native character profile and image reference
+
+QA-02 passed for creating and reopening a character profile, editing continuity notes, and importing a reference. In the Windows app, created Mira QA as a cartographer, saved a biography, and reopened the profile. Edited and saved a continuity note, then verified it under Continuity. Imported the disposable Hero PNG through the native picker on the References tab. The reference appeared in the tab and as the thumbnail when returning to the character list. The scoped API returned the saved profile fields and a reference image with the same SHA-256 as the source. Both character and reference backend regression tests passed. Character deletion, other profile fields, and restart persistence were outside this run.
+
+### 2026-12-17 — Native image picker cancellation and upload recovery
+
+QA-03 passed for cancellation, malformed input, and recovery in the native Windows Asset Library. Opening the picker and pressing Escape returned to the same four saved assets. Reopening it and choosing synthetic text with a PNG extension returned HTTP 422 and displayed the file-content error without adding an asset. Selecting the valid sky PNG next returned HTTP 201, cleared the error, and displayed the new thumbnail as the fifth asset. The scoped API showed no malformed entry and returned the original SHA-256 for the valid PNG. All three asset and audio library regression tests passed.
+
+### 2026-12-17 — Export stacking where layers overlap
+
+QA-05 and QA-10 passed for decoded overlap in the disposable Windows fixture. Temporarily used the imported opaque blue artwork as the overlay at stack order 1, below the Hero layer, and exported through the real FastAPI endpoint. At the first-frame intersection, the decoded pixel showed Hero RGB (245, 198, 164), while an uncovered pixel showed blue RGB (0, 0, 254). Exporting with the same overlay at order 3 put blue at both pixels. The original artwork, transform, visibility, and order were restored and checked by API readback. This run used the API and FFmpeg for the pixel comparison. The prior native run covered the desktop export control. CI passed for `9e9efe7`.
+
+### 2026-12-17 — Native MP4 export with two composited layers
+
+QA-10 passed for the two-layer fixture. From the Windows app built at `1ef0493`, used Export Cinematic MP4 on the Test storyboard. FastAPI returned HTTP 200 and the app downloaded a 61,724-byte file. FFprobe reported 24 H.264 frames at 1920×1080 and 24 fps plus 0.75 seconds of AAC. FFmpeg decoded both streams without errors. First-frame samples at the opaque Hero and translucent overlay locations were (245, 198, 164) and (249, 108, 90), while both locations were red in the earlier render of the same shot. The final frame sampled blue. Decoded audio matched the prior export sample for sample. This run checked decoded output and the editor's rendered composition. Pixel-level occlusion between intersecting layers remains open. All 38 focused animation-render and visual-layer backend tests passed, with the expected warning from the rollback test.
+
+### 2026-12-17 — Native visual layer transforms and stack order
+
+QA-05 passed for layer creation, transform editing, ordering, and storyboard compositing in Windows build `1ef0493` with the disposable FastAPI project. Created QA Overlay from the previously imported PNG with X 240, Y −120, scale 0.75, rotation 30°, and opacity 0.55. The inspector showed the transformed artwork before saving. Moved Hero from stack order 0 to 2 and observed it move above QA Overlay (order 1) in the stack and timeline. The API returned the saved transforms and visibility and confirmed Hero still had offsets 0, 6, and 7. Reopening the storyboard showed both characters over the base image, including the smaller, rotated, translucent overlay. Layer deletion and pixel-level occlusion between these two layers were outside this run.
+
+### 2026-12-16 — Native timeline and character positioning
+
+QA-06 passed for the exercised Windows x64 timeline controls with FastAPI and the disposable Test project. Changed the Hero layer to the imported PNG and saved it as visible. The character rendered at different horizontal positions at the first, intermediate, and last frames. Non-looping playback stopped at frame 11 and looped playback continued until paused. Dragging the last keyframe from frame 11 to 7 preserved its ID and easing. Dropping it onto occupied frame 0 preserved both saved offsets. Dragging the rendered character at paused frame 6 created a linear keyframe at X −156 and Y −237. A scoped API readback confirmed the visible asset and offsets 0, 6, and 7.
+
+The caption exposed full floating-point interpolation values. The display fix limits coordinates to two decimal places while preserving the underlying transforms. On December 17, the rebuilt Windows app reopened the saved layer and all three offsets after both processes restarted. Scrubbing to frame 4 reported X −374.81 and Y −175.56 while the character rendered at the interpolated position. TypeScript, Vite, the native release build, and all 11 backend animation-render tests passed.
+
+### 2026-12-16 — Native motion preset policies and history
+
+With the Windows app from `cd7cd63` and the disposable FastAPI project, applied Slide in to the Hero layer over frames 0–11. Preserve created endpoints at X −500 and 0 with ease-in-out, then rejected a second apply at the occupied frames. Update changed X to −1000 and −500 and kept both keyframe IDs. Undo restored the first positions, and Redo restored the update. Replace listed the two affected keyframes and the correct range. Cancelling left both updated positions saved. These checks used a hidden fixture layer and verified saved data and timeline values. Confirmed replacement and visual playback of the layer remain open.
+
+The conflict and success messages appeared above the timeline, outside the visible area near Apply. The desktop change places preset feedback beside Apply. In the rebuilt Windows app, the Preserve conflict was visible directly above Apply without scrolling. TypeScript, Vite, and the native release build passed, as did 11 backend animation render tests. CI passed for `cd7cd63`.
+
+### 2026-12-16 — Projects recovery and image restart follow-up
+
+- QA-01 PASS for in-place project recovery on the rebuilt Windows x64 app with the disposable FastAPI fixture. With the backend stopped, Projects showed the connection error and Retry loading projects. Retrying while offline returned the same action. After starting FastAPI and rechecking its sidebar status, retry cleared the error and loaded the original project without navigation. Open project took the tester into the saved workspace. The TypeScript, Vite, and native release builds passed.
+- QA-03 PASS for image restart persistence. After restarting both processes, the imported Concept PNG remained in the Test project and rendered in the Asset Library preview.
+
+### 2026-12-16 — Native image import and Windows MP4 path verification
+
+- QA-03 PASS for native PNG import and reopen. In the Windows x64 Tauri build from `808a412`, imported the disposable `hero.png` using the Windows picker. The Concept asset appeared in the Test project, its transparent illustration rendered in the preview, and it reappeared after leaving and reopening Assets. The scoped API returned the 3,749-byte PNG with the same SHA-256 as the original. Full app restart and picker cancellation were outside this run.
+- QA-10 PASS for the Windows temporary-path fix. Ran FastAPI from `0ec6b2f` with TEMP and TMP pointing at `render # native`. Export Cinematic MP4 returned HTTP 200 and produced a new 38,228-byte download. FFprobe measured 24 H.264 frames at 1920×1080 and 24 fps with a 0.75-second AAC track. FFmpeg decoded both streams without errors. The file matched the previously verified soundtrack export byte for byte.
+- QA-01 FAIL for project list recovery. Opened Projects while the backend was unavailable. After FastAPI started, the sidebar recheck reported Ready, while Projects continued to display the connection error and empty state. Navigating away and returning loaded the Test project. Track in the remaining native regression work.
+
+### 2026-12-16 — QA-10 export from Windows temporary paths
+
+Three real MP4 regressions initially returned HTTP 500 on Windows x64. FFmpeg resolved relative segments against the wrong parent when the absolute concat manifest path contained `#`. Running concat from the render workspace with a relative manifest fixed all three exports. The complete backend suite passed (112 tests), and the animated MP4 round trip passed separately with an explicit `render # segments` temporary parent. These checks used real FFmpeg and FFprobe. Native image import and native verification of this export fix remain pending.
+
+## 2026-12-15 — QA-03 and QA-10 native audio import and export
+
+Windows x64, native desktop `808a412`, corrected backend `94ea4ae`, and the disposable transition fixture. Imported the generated WAV through the Windows file picker, selected it in the storyboard soundtrack menu by keyboard, and saved a start of frame 6 and length of 12. API readback confirmed the clip settings and matched the source WAV SHA-256. After restarting the desktop and backend, the storyboard still displayed the soundtrack. Export Cinematic MP4 created a Downloads file whose SHA-256 matched the backend render. Decoding confirmed 24 video frames, the four cross-dissolve frames, AAC onset at 0.2501 seconds, and audio-track duration of 0.750 seconds. Result is PASS for native WAV import, saved placement, restart persistence, and synchronized export. Subjective audio quality and other import workflows remain separate.
+
+## 2026-12-10 — QA-10 camera and dissolve regression
+
+On Windows x64, exported two 12-frame storyboard images through the real API. The test initially reproduced a one-frame mismatch between export and desktop cross-dissolve timing. After the fix, all 24 frames decoded, the zoom displaced the outgoing marker, four progressively blended frames preceded the clean incoming image, and FFprobe reported 1080p H.264 at 24 fps for one second. Representative frames were visually inspected. Result is PASS for camera motion and cross-dissolve export. This backend fix was tested through the API and FFmpeg; the native export button was not exercised in this run.
+
+### QA-10 native Export follow-up
+
+Windows x64, native desktop `808a412`, corrected backend `94ea4ae`, and a separate copy of the two-frame transition fixture. Opened the storyboard and clicked Export Cinematic MP4. The control showed Rendering MP4 during the request and re-enabled when it completed. The native download appeared in Downloads and had the same SHA-256 as the backend export. The downloaded MP4 decoded all 24 frames at 1080p/24 fps. Frames 12–15 showed the four expected blends and frame 16 showed the clean incoming image. Result is PASS for the native export action and downloaded file.
+
+## 2026-12-07 — v0.20 audit and baseline
+
+Product revision `808a412`, Windows x64. [GitHub CI](https://github.com/ayushman774/vantora-studio/pull/21/checks) and local commands are the evidence sources. The release verification uses a disposable SQLite project and local artwork.
+
+| ID | Steps and expected result | Observation | Result |
+| --- | --- | --- | --- |
+| QA-08 | Run the full backend suite and send a mixed-unit movement request to the real scoped planner. Expect 110 passing tests and frames 0, 12, 16. | 110 passed. A 120 px move advanced from −500 to −380, then held. | PASS |
+| QA-09 | Open the packaged release, connect to the disposable backend, and generate a 600 px move over 1 second followed by a 0.5-second hold. Play, scrub, approve, and cancel replacement. | Native UI rendered the artwork, reached frame 36, then showed intermediate frame 13. Approval exposed Apply, overlap exposed both choices, and Keep saved keyframes left frames 0, 8, 47 intact. Relevant backend requests returned 200; cancellation issued no apply request. CI and earlier Chrome fixture checks passed. Native draft editing, pause/replay, and confirmed apply/history on this revision remain separate. | MANUAL_VERIFICATION_REQUIRED |
+| QA-10 | Run the FFmpeg round-trip test. Expect 1080p H.264 at 24 fps and the expected fade/hold samples. | Real decode test passed within the backend suite. Native visual playback on this revision remains pending. | MANUAL_VERIFICATION_REQUIRED |
+| QA-11 | Build the latest x64 installer and open its release executable. Expect a native window. | NSIS build completed and the release window opened. Install and upgrade of this exact package have separate acceptance checks. | MANUAL_VERIFICATION_REQUIRED |
+| QA-08 live model | Run a configured, authorized model against disposable input and assess its output. | Protocol fixture passed. No authorized live model was used. | BLOCKED |
+
+Startup, window size variations, all legacy module interactions, and measured performance remain separate matrix checks. The Windows suite took 49.99 seconds. Two diagnostic warnings were emitted by the test stack and deliberate rollback scenario.
+
+### V020-03 native apply and history follow-up
+
+On Windows x64, release `808a412` connected to the real FastAPI backend and the disposable QA project after reopening the app. In the layer planner, generated the built-in eight-frame fade, edited the end opacity to 0.5 via keyboard, approved, and confirmed the overlap. Readbacks of saved frame 8 showed 0.5 after Apply, 0 after Undo, and 0.5 after Redo. Frame offsets 0, 8, and 47 remained present, and the outside frame 47 stayed at opacity 1. Result is PASS for draft edit, confirmation, apply, and history under QA-09.
+
+### 2026-12-08 — QA-10 edited shot playback
+
+Exported the redone fixture through the real animatic export endpoint. FFprobe reported 1920×1080 H.264 at 24 fps, 48 frames, and a two-second duration. FFmpeg decoded the full clip without errors. Frames 0, 8, 24, and 47 showed the expected opacity and movement with a stationary background. The MP4 was also opened and visually inspected during playback in FFplay. Result is PASS for the single-shot video check. The fixture has no audio, so audio synchronization was outside this check.
+
+### QA-09 native pause, resume, and replay follow-up
+
+Windows x64, release `808a412`, real FastAPI and disposable SQLite project. Temporarily extended the storyboard hold and generated an 18-second horizontal move. The native preview paused at frame 102 of 432 and stayed there across repeated observations. Resume started at 102 and advanced to 432. Replay returned the preview to 0 and switched the control to Pause. Saved frames 0, 8, and 47 remained intact and the original 48-frame hold was restored. Result is PASS for the remaining V020-03 preview controls.
+
+### QA-01, QA-02, QA-04, QA-05, QA-06 — existing data persistence
+
+On Windows x64, created a SQLite backup of the populated disposable project and copied its two artwork files. Compared 13 scoped API reads under v0.19 `d90a3ed`, v0.20 `808a412` after `alembic upgrade head`, and a fresh v0.20 process. All reads matched, including frame 8 at 50% opacity. Logical SQLite contents across 16 tables and both artwork hashes matched the original scratch snapshot. SQLite integrity and foreign-key checks passed. Result is PASS for backend startup, persistence, and existing-data compatibility. This check used the existing migration head and API reads; it did not exercise native editing or an older pre-head schema.
+
+### QA-10 — frame-aligned audio export
+
+On Windows x64, the automated regression uploaded a generated 440 Hz WAV through the project audio API, placed it on a disposable 24-frame shot at frame 6 for 12 frames, and exported a real MP4. FFprobe reported 24 H.264 frames at 24 fps and a 48 kHz AAC track ending at 0.75 seconds. Decoded audio onset was within 30 ms of 0.25 seconds, and FFplay completed audio playback without errors. Result is PASS for the import, placement, and technical synchronization check. This used a test tone and the API, so native import controls and subjective audio quality were outside the check.

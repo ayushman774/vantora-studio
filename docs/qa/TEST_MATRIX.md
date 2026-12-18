@@ -1,0 +1,18 @@
+# Regression test matrix
+
+Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the ID, preconditions, steps, expectation, observation, result, environment, commit, evidence, and limitations. Results are PASS, FAIL, BLOCKED, NOT_TESTED, NOT_IMPLEMENTED, or MANUAL_VERIFICATION_REQUIRED.
+
+| ID | Workflow coverage | Expected behavior |
+| --- | --- | --- |
+| QA-01 | Startup, shutdown, navigation, restart, backend recovery | The connection indicator follows backend availability automatically. Persisted projects reopen, and a failed project load can be retried in place. |
+| QA-02 | Projects, seasons, episodes, characters, references | Scoped CRUD and consistent persisted data |
+| QA-03 | Asset and audio libraries, native imports | Supported files import and reopen within their project. Cancelling import and rejecting malformed input preserve existing assets and allow retry. |
+| QA-04 | Scenes, shots, storyboards, camera motion, transitions | Editing and timeline settings persist |
+| QA-05 | Visual layer CRUD, ordering, visibility, position, scale, rotation, opacity | Composite and saved transforms match the editor |
+| QA-06 | Keyframe CRUD, drag, easing, scrubbing, playback, loop, first and last frame | Saved and previewed timing agree, keyframes cannot be dragged onto occupied offsets, and preview coordinates stay readable |
+| QA-07 | Presets, preserve/update/replace policies, undo and redo | Preset feedback appears by Apply, replacement requires confirmation, and history restores saved state |
+| QA-08 | Planner syntax, provider response, timing, transforms, scope, fallback | Invalid input fails clearly and proposals identify their source |
+| QA-09 | Draft editing, preview playback, approval, apply, cancel, conflicts, concurrency, history | Draft preview leaves saved data intact and confirmed apply is atomic |
+| QA-10 | MP4 render, export, playback, transitions, audio synchronization | Output decodes and matches expected timing and layers, including when the render workspace path contains # |
+| QA-11 | Installation, upgrade, window sizing, keyboard focus | Latest build starts and existing data remains usable |
+| QA-12 | Director, story memory, generation, voice, synchronization, episode assembly | NOT_IMPLEMENTED until introduced by the roadmap |

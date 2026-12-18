@@ -1,15 +1,16 @@
-import {useEffect,useState,useRef,type FormEvent} from "react";
+import {useEffect,useId,useState,useRef,type FormEvent} from "react";
 import {ArrowLeft,Layers,Plus,Trash2,Eye,EyeOff,Save,Undo2,Redo2} from "lucide-react";
 import {assetImageUrl,type Asset} from "./assetsApi";
 import LayerTimeline from "./LayerTimeline";
+import AnimationPlanner from "./AnimationPlanner";
 import DraggableLayerPreview from "./DraggableLayerPreview";
 import {interpolateKeyframes} from "./animationInterpolation";
 import {buildMotionPreset,type MotionPreset} from "./motionPresets";
 import type {KeyframeScope,KeyframeInput} from "./animationKeyframesApi";
 import {listLayerKeyframes,createLayerKeyframe,updateLayerKeyframe,deleteLayerKeyframe,type LayerKeyframe} from "./layerKeyframesApi";
 import {
- listVisualLayers,createVisualLayer,updateVisualLayer,deleteVisualLayer,
- type VisualLayer,type VisualLayerInput
+ listVisualLayers,createVisualLayer,updateVisualLayer,deleteVisualLayer,applyAnimationRange,
+ type VisualLayer,type VisualLayerInput,type PlanRange,type SavedPlanPoint
 } from "./visualLayersApi";
 
 type PointSnapshot=KeyframeInput;
@@ -18,7 +19,7 @@ const snapshot=(point:KeyframeInput):PointSnapshot=>({
  scale:point.scale,rotation:point.rotation,opacity:point.opacity,easing:point.easing
 });
 type HistoryAction=
- |{kind:"preset";layerId:string;before:PointSnapshot[];after:PointSnapshot[]}
+ |{kind:"plan";layerId:string;range:PlanRange;before:SavedPlanPoint[];after:SavedPlanPoint[]}
  |{kind:"move";layerId:string;keyframeId:string;before:number;after:number}
  |{kind:"position";layerId:string;frame:number;before:{x:number;y:number}|null;after:{x:number;y:number};snapshot:KeyframeInput};
 const HISTORY_LIMIT=40;
@@ -31,6 +32,8 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
 }){
  const [layers,setLayers]=useState<VisualLayer[]>([]);
  const [selected,setSelected]=useState<string|null>(null);
+ const selectedRef = useRef(selected);
+ selectedRef.current = selected;
  const [draft,setDraft]=useState<VisualLayerInput|null>(null);
  const [busy,setBusy]=useState(false);
  const undoStack=useRef<HistoryAction[]>([]);
@@ -50,25 +53,14 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
   if(selected===layerId){setPoints(updated);setKeyDraft(null);}
  }
  async function applyHistory(action:HistoryAction,undo:boolean){
+  if(action.kind==="plan"){
+   const {layerId,range,before,after}=action;
+   const updated=await applyAnimationRange(scope,layerId,range,undo?after:before,undo?before:after);
+   showPlannedKeyframes(layerId,updated);
+   return;
+  }
   const existing=await listLayerKeyframes(scope,action.layerId);
-  if(action.kind==="preset"){
-   const target=undo?action.before:action.after;
-   const current=existing.map(snapshot);
-   const targetFrames=new Set(target.map(point=>point.frame_offset));
-   const currentFrames=new Set(current.map(point=>point.frame_offset));
-   // Do not overwrite keyframes introduced by unrelated edits.
-   const expected=undo?action.after:action.before;
-   if(JSON.stringify([...current].sort((a,b)=>a.frame_offset-b.frame_offset))!==JSON.stringify([...expected].sort((a,b)=>a.frame_offset-b.frame_offset))){
-    throw new Error("Animation has changed since this preset action. Undo history was cleared.");
-   }
-   // Update shared frames first, then remove obsolete frames and create missing frames.
-   for(const point of target){
-    const match=existing.find(item=>item.frame_offset===point.frame_offset);
-    if(match)await updateLayerKeyframe(scope,action.layerId,match.id,point);
-   }
-   for(const point of existing.filter(item=>!targetFrames.has(item.frame_offset)))await deleteLayerKeyframe(scope,action.layerId,point.id);
-   for(const point of target.filter(item=>!currentFrames.has(item.frame_offset)))await createLayerKeyframe(scope,action.layerId,point);
-  }else if(action.kind==="move"){
+  if(action.kind==="move"){
    const point=existing.find(item=>item.id===action.keyframeId);
    if(!point)throw new Error("Keyframe no longer exists. Undo history was cleared.");
    const target=undo?action.before:action.after;
@@ -88,6 +80,28 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
    setPlayhead(action.frame);
   }
   await syncHistoryLayer(action.layerId);
+ }
+ function showPlannedKeyframes(layerId:string, updated:LayerKeyframe[]) {
+  setTimelinePoints(previous=>({...previous,[layerId]:updated}));
+  if(selectedRef.current===layerId){setPoints(updated);setKeyDraft(null);}
+ }
+ async function saveAnimationRange(layerId:string, range:PlanRange, expected:SavedPlanPoint[], proposal:(KeyframeInput & {id?:string})[]) {
+   const updated=await applyAnimationRange(scope,layerId,range,expected,proposal);
+   showPlannedKeyframes(layerId,updated);
+   const after=updated.filter(point=>point.frame_offset>=range.start_frame && point.frame_offset<=range.end_frame)
+    .map(point=>({...snapshot(point),id:point.id}));
+   record({kind:"plan",layerId,range,before:expected,after});
+ }
+ async function applyPlan(layerId:string, range:PlanRange, expected:SavedPlanPoint[], proposal:KeyframeInput[]) {
+  setBusy(true);
+  setError("");
+  setPresetError("");
+  setSuccess("");
+  try {
+   await saveAnimationRange(layerId,range,expected,proposal);
+  } finally {
+   setBusy(false);
+  }
  }
  async function historyStep(undo:boolean){
   if(busy)return;
@@ -141,7 +155,9 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
  const [keyDraft,setKeyDraft]=useState<(KeyframeInput&{id?:string})|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
+ const [presetError,setPresetError]=useState("");
  const [success,setSuccess]=useState("");
+ useEffect(()=>{setPresetError("");setSuccess("");},[scopeKey,selected]);
  const images=assets.filter(asset=>asset.media_type.startsWith("image/"));
  async function refreshTimeline(items:VisualLayer[]){
   const entries=await Promise.all(items.map(async layer=>[layer.id,await listLayerKeyframes(scope,layer.id)] as const));
@@ -255,15 +271,12 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
  async function applyPreset(){
   if(!selected||!draft||busy)return;
   const layerId=selected,start=presetStart,end=presetEnd;
-  setSuccess("");
+  setSuccess("");setPresetError("");setError("");
   if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end>=holdFrames||start>=end){
-   setError("Choose two different frames within the current shot.");return;
+   setPresetError("Choose two different frames within the current shot.");return;
   }
   // Fetch current server state before checking collisions; the timeline may be stale.
-  setBusy(true);setError("");
-  const created:string[]=[];
-  const modified:{id:string;before:KeyframeInput}[]=[];
-  const removed:KeyframeInput[]=[];
+  setBusy(true);
   try{
    const existing=await listLayerKeyframes(scope,layerId);
    const occupied=existing.filter(point=>point.frame_offset===start||point.frame_offset===end);
@@ -272,43 +285,25 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
    if(presetConflict==="replace"&&inRange.length&&!window.confirm("Replace "+inRange.length+" existing keyframe(s) between frames "+start+" and "+end+"? This removes animation within the range."))return;
    const base=existing.length?interpolateKeyframes(existing,start):draft;
    const generated=buildMotionPreset(preset,start,end,base);
-   if(presetConflict==="replace"){
-    // Delete all points in range, preserving snapshots for best-effort recovery.
-    for(const point of inRange){
-     removed.push({frame_offset:point.frame_offset,position_x:point.position_x,position_y:point.position_y,scale:point.scale,rotation:point.rotation,opacity:point.opacity,easing:point.easing});
-     await deleteLayerKeyframe(scope,layerId,point.id);
-    }
-   }
-   for(const point of generated){
-    const match=presetConflict==="update"?existing.find(item=>item.frame_offset===point.frame_offset):undefined;
-    if(match){
-     modified.push({id:match.id,before:{frame_offset:match.frame_offset,position_x:match.position_x,position_y:match.position_y,scale:match.scale,rotation:match.rotation,opacity:match.opacity,easing:match.easing}});
-     await updateLayerKeyframe(scope,layerId,match.id,point);
-    }else{
-     const result=await createLayerKeyframe(scope,layerId,point);
-     created.push(result.id);
-    }
-   }
-   const after=await listLayerKeyframes(scope,layerId);
-   setPoints(after);setTimelinePoints(previous=>({...previous,[layerId]:after}));
+   const expected=inRange.map(point=>({...snapshot(point),id:point.id}));
+   const retained=presetConflict==="replace"?[]:expected.filter(point=>point.frame_offset!==start&&point.frame_offset!==end);
+   const targets=[...retained,...generated.map(point=>{
+    const match=expected.find(item=>item.frame_offset===point.frame_offset);
+    return match?{...point,id:match.id}:point;
+   })];
+   await saveAnimationRange(layerId,{start_frame:start,end_frame:end},expected,targets);
    setPlayhead(start);setKeyDraft(null);
-   record({kind:"preset",layerId,before:existing.map(snapshot),after:after.map(snapshot)});
    setSuccess("Motion preset saved successfully ("+(presetConflict==="preserve"?"preserved existing":presetConflict==="update"?"updated matching":"replaced range")+"). Frames "+start+"–"+end+".");
   }catch(err){
-   const rollback=await Promise.allSettled([
-    ...created.map(id=>deleteLayerKeyframe(scope,layerId,id)),
-    ...modified.map(item=>updateLayerKeyframe(scope,layerId,item.id,item.before)),
-   ]);
-   // Recreate deleted points only after generated points have been removed.
-   const restore=await Promise.allSettled(removed.map(point=>createLayerKeyframe(scope,layerId,point)));
-   try{await loadPoints(layerId);}catch{/* preserve original error */}
-   const rollbackFailed=[...rollback,...restore].some(item=>item.status==="rejected");
-   setError((err instanceof Error?err.message:"Could not apply motion preset")+(rollbackFailed?" Recovery was incomplete; inspect the timeline before continuing.":""));
+   await loadPoints(layerId);
+   setPresetError(err instanceof Error?err.message:"Could not apply motion preset");
   }finally{setBusy(false);}
  }
  function numeric(key:"layer_order"|"position_x"|"position_y"|"scale"|"rotation"|"opacity",value:number){
   setDraft(previous=>previous?{...previous,[key]:value}:previous);
  }
+ const plannerLayer = layers.find(layer => layer.id === selected);
+ const plannerId = useId();
  return <section className="vl-workspace">
   <header className="vl-header">
    <div><button className="secondary-action" type="button" onClick={onBack}><ArrowLeft size={15}/> Back to storyboard</button>
@@ -317,11 +312,13 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
    <button className="primary-action" type="button" disabled={loading||busy||!images.length} onClick={add}><Plus size={15}/> Add layer</button>
   </header>
   {error&&<div className="project-error" role="alert">{error}</div>}
-  {success&&<div className="vl-success" role="status" aria-live="polite">{success}</div>}
   <div className="vl-history-toolbar" aria-label="Animation history controls">
    <button type="button" className="secondary-action" disabled={busy||undoStack.current.length===0} onClick={()=>void historyStep(true)}><Undo2 size={15}/> Undo animation</button>
    <button type="button" className="secondary-action" disabled={busy||redoStack.current.length===0} onClick={()=>void historyStep(false)}><Redo2 size={15}/> Redo animation</button>
-   <span>Undo/redo tracks keyframe moves, character positions, and motion presets during this editing session.</span>
+   <button type="button" className="secondary-action" disabled={!plannerLayer}
+    title={plannerLayer ? undefined : "Select a layer to open the animation planner"}
+    onClick={() => document.getElementById(plannerId)?.focus()}>Open animation planner</button>
+   <span>Undo and redo keyframe moves, character positions, presets, and applied plans.</span>
   </div>
   <LayerTimeline layers={layers} keyframes={timelinePoints} holdFrames={holdFrames} playhead={playhead} selectedLayerId={selected}
    playing={playing} loopPlayback={loopPlayback} onTogglePlay={()=>{if(playing){setPlaying(false);return;}if(playhead>=holdFrames-1)setPlayhead(0);setPlaying(true);}} onToggleLoop={()=>setLoopPlayback(value=>!value)}
@@ -383,8 +380,16 @@ export default function VisualLayerEditor({scope,assets,frameTitle,holdFrames,on
       <option value="replace">Replace all keyframes in range (confirm)</option>
      </select></label>
      <p className="vl-note vl-conflict-help">{presetConflict==="preserve"?"Existing animation is untouched. Both endpoints must be free.":presetConflict==="update"?"Only matching start and end frames are updated; other keyframes stay unchanged.":"All keyframes between the start and end frames will be removed after confirmation."}</p>
+     {presetError&&<div className="project-error" role="alert">{presetError}</div>}
+     {success&&<div className="vl-success" role="status">{success}</div>}
      <button type="button" className="primary-action" disabled={busy||holdFrames<2} onClick={()=>void applyPreset()}>Apply motion preset</button>
     </section>}
+    {plannerLayer && <AnimationPlanner
+      id={plannerId}
+      key={JSON.stringify([scope.projectId, scope.seasonId, scope.episodeId, scope.sceneId, scope.shotId, scope.frameId, plannerLayer.id])}
+      scope={scope} layer={plannerLayer} holdFrames={holdFrames} playhead={playhead} busy={busy || playing}
+      onApply={(range,expected,proposal)=>applyPlan(plannerLayer.id,range,expected,proposal)}
+    />}
     {selected&&<section className="ak-panel vl-keyframe-panel">
      <div className="ak-section-head"><div><span className="eyebrow">INDEPENDENT ANIMATION</span><h3>Layer keyframes</h3></div>
       <button type="button" className="secondary-action" disabled={busy||points.length>=holdFrames} onClick={addPoint}><Plus size={14}/> Add keyframe</button></div>

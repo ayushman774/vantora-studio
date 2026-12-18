@@ -39,3 +39,6 @@ router.include_router(visual_layers_router)
 
 from app.api.v1.visual_layer_keyframes import router as visual_layer_keyframes_router
 router.include_router(visual_layer_keyframes_router)
+
+from app.api.v1.animation_plans import router as animation_plans_router
+router.include_router(animation_plans_router)
