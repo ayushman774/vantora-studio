@@ -1,5 +1,11 @@
 # Test results
 
+### 2026-12-17/18 — Confirmed preset replacement and scoped history
+
+The native Replace confirmation was exercised on the disposable Hero layer for frames 0–5. The original build saved two generated endpoints, and a subsequent restart retained offsets 0, 5, 6, and 7. Both outside keyframe IDs survived. Reviewing the preset history implementation showed that Undo and Redo wrote every keyframe on the layer and used multiple independent requests. Preset apply and history now share the existing atomic range endpoint, retaining occupied endpoint IDs, preserving interior keyframes under Preserve and Update, and restricting replacement and history to the reviewed range. The complete backend suite passed (112 tests) and TypeScript, Vite, and native release builds passed.
+
+In the rebuilt Windows app, replaced the endpoints at frames 0 and 5. Saved X values changed from −1500 and −1000 to −2000 and −1500. Undo restored the original values and Redo restored the new values. All four keyframe IDs remained identical, and every persisted field, including update timestamps, matched for the outside frames 6 and 7 through Apply, Undo, and Redo. The test concluded by undoing the edit again. Native Preserve and Update were verified on the earlier implementation and await retest against this shared endpoint.
+
 ### 2026-12-17 — Native recovery from a stalled health response
 
 QA-01 passed for a stalled response in Windows build `7bed4a2`. A loopback test server accepted each health request and withheld the response for 25 seconds. The sidebar and Overview displayed Backend health check timed out, and the header showed offline. The fixture recorded five consecutive attempts about five seconds apart, confirming a stalled request did not prevent later attempts. After restoring the disposable FastAPI service, the same Windows window returned to ready automatically. CI passed for the tested build.
