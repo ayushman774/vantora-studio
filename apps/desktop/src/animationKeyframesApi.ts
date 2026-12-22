@@ -14,5 +14,12 @@ async function request<T>(url:string,method="GET",data?:object):Promise<T>{
 }
 export const listKeyframes=(s:KeyframeScope)=>request<AnimationKeyframe[]>(root(s));
 export const createKeyframe=(s:KeyframeScope,data:KeyframeInput)=>request<AnimationKeyframe>(root(s),"POST",data);
-export const updateKeyframe=(s:KeyframeScope,id:string,data:Partial<KeyframeInput>)=>request<AnimationKeyframe>(root(s)+"/"+encodeURIComponent(id),"PATCH",data);
+// A saved keyframe also contains server-owned IDs and timestamps. Only
+// send mutable properties to the strict PATCH schema, preserving partial updates.
+export const updateKeyframe=(s:KeyframeScope,id:string,data:Partial<KeyframeInput>)=>{
+ const {frame_offset,position_x,position_y,scale,rotation,opacity,easing}=data;
+ return request<AnimationKeyframe>(root(s)+"/"+encodeURIComponent(id),"PATCH",{
+  frame_offset,position_x,position_y,scale,rotation,opacity,easing,
+ });
+};
 export const deleteKeyframe=(s:KeyframeScope,id:string)=>request<void>(root(s)+"/"+encodeURIComponent(id),"DELETE");

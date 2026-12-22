@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-22 — Legacy frame keyframe edit contract regression
+
+Isolated Linux checkout, branch base `4cd8ef7`. The contract test failed before the client change because the PATCH body included the server-owned storyboard frame ID and timestamps. Both desktop contract tests passed after the change. A real FastAPI instance on a freshly migrated disposable SQLite database returned 422 for the previous body; corrected requests successfully persisted a full edit and a partial edit including zero values. The original keyframe identity and creation time were preserved, and an unrelated keyframe at frame 47 was byte-for-byte equal as returned by the API. Full backend suite: 112 passed, two known warnings; TypeScript/Vite build passed. Chromium UI smoke could not launch because the browser executable was absent. Native Windows and installer verification remain open for the changed source. No user database or project assets were used.
+
 ### 2026-12-18 — Preserve and Update retest on the atomic endpoint
 
 QA-07 PASS on Windows product revision `7f9e2c5`. In the native editor, Preserve created endpoints at frames 1 and 8 around occupied interior frames 5, 6, and 7. All four original rows, including IDs, transforms and timestamps, matched the before snapshot. Repeating Preserve rejected the occupied endpoints. Switching to Update changed only both endpoint positions, from −1948 and −1448 to −2448 and −1948. The endpoint IDs and every original row remained identical. The prior confirmed replacement and Undo/Redo run covers the remaining preset policy.

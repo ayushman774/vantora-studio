@@ -13,6 +13,12 @@ v0.20 animation planning. Branch `feature/ai-animation-planning-v020`. Release c
 | V020-05 Windows release | UPGRADE_VERIFIED | Exact x64 NSIS candidate built from `7f9e2c5`, successfully upgraded from `808a412`, and opened the pre-existing project at default, near-minimum, and maximized sizes. The clean-machine install path for this exact package remains unverified. The backend starts separately. |
 | V020-06 Completion | APPROVAL_PENDING | Complete the final installed-candidate smoke, resolve the clean-install limitation and live-model release decision, verify the final PR checks, then obtain explicit merge approval and record the merge commit. |
 
+### December 22 — Legacy frame editor regression follow-up
+
+The isolated Linux checkout reproduced a legacy frame keyframe edit contract bug (QA-04): the UI sent response-only metadata in PATCH requests. The desktop client now projects editable fields only. The new two-test desktop contract suite passes and is wired into CI. A live FastAPI test against a clean, disposable database confirmed the original PATCH returned 422, the corrected full and partial updates succeeded, the original ID and creation timestamp remained intact, and the unrelated keyframe was unchanged. All 112 backend tests and the TypeScript/Vite production build passed.
+
+This source fix requires a new Windows release candidate. The tested previous installer remains recorded above; it does not verify the changed source. Linux Chromium UI smoke was attempted but the browser executable was unavailable. Final native legacy frame edit, planner apply/history, clean-install verification, live-provider decision, final CI and explicit merge approval remain required.
+
 The proposal generator is read-only. Apply and history use scoped, atomic range writes. The offline planner is the default; the optional provider remains backend-configured. There is no planner database migration.
 
 ## Remaining release gates
