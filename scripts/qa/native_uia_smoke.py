@@ -299,7 +299,21 @@ def main():
         ui.fill(r"X position \(px\)", 175, scope=planner, count=3, index=1)
         ui.click("Play preview", scope=planner)
         ui.click("Pause preview", scope=planner)
-        ui.slider(r"Preview frame.*", 10, scope=planner)
+        # The native slider was visible at frame 0 after Home, but the
+        # synthetic repeated RIGHT sequence did not advance it. Scrub using
+        # the preferred UIA RangeValue user-accessibility action instead, and
+        # verify both its value and the rendered React label (not just UIA).
+        # This is a real control interaction, not DOM or database mutation.
+        scrubber = ui.find(r"Preview frame.*", ("Slider",), scope=planner)
+        minimum = float(scrubber.iface_range_value.CurrentMinimum)
+        maximum = float(scrubber.iface_range_value.CurrentMaximum)
+        assert (minimum, maximum) == (0, 42)
+        scrubber.iface_range_value.SetValue(10.0)
+        until(lambda: float(ui.find(r"Preview frame.*", ("Slider",), scope=planner)
+                            .iface_range_value.CurrentValue) == 10,
+              "Native preview slider did not reach frame 10")
+        ui.find(r"Preview frame 10 / 42", ("Slider",), scope=planner)
+        print("PASS native preview UI reports frame 10 / 42 after range action", flush=True)
         ui.screenshot("03-preview")
         assert api(layer) == current
         ui.click("Approve proposal", scope=planner)
