@@ -16,3 +16,20 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | QA-10 | MP4 render, export, playback, transitions, audio synchronization | Output decodes and matches expected timing and layers, including when the render workspace path contains # |
 | QA-11 | Installation, upgrade, window sizing, keyboard focus | Latest build starts and existing data remains usable |
 | QA-12 | Director, story memory, generation, voice, synchronization, episode assembly | NOT_IMPLEMENTED until introduced by the roadmap |
+
+## Release candidate coverage
+
+| ID | Status at product revision `7f9e2c5` |
+| --- | --- |
+| QA-01 | PASS — native startup, recovery, retry, timeout, restart and navigation. |
+| QA-02 | PASS — native hierarchy reopening, character creation and reference persistence. Backend regression covers scoped CRUD. |
+| QA-03 | PASS — native PNG and WAV import, cancellation and invalid image recovery, persisted media. |
+| QA-04 | MANUAL_VERIFICATION_REQUIRED — native storyboard and scene navigation, camera and transition exports passed. Final legacy frame Animate smoke remains. |
+| QA-05 | PASS — native layer creation and transforms, ordering, visibility and composition. Backend covers CRUD and scoped deletion. |
+| QA-06 | PASS — native visible-layer playback, positions, scrubbing, looping, drag, occupied frame protection and persistence. |
+| QA-07 | PASS — Preserve, Update, Replace, cancellation and history. Atomic implementation retested with saved identities and unrelated fields preserved. |
+| QA-08 | BLOCKED for the live provider. Deterministic and protocol fixture coverage passed. |
+| QA-09 | MANUAL_VERIFICATION_REQUIRED — prior native planner and full backend suite passed. Final installed smoke of shared range save and history remains. |
+| QA-10 | PASS — prior native MP4 export, playback, camera, dissolve, soundtrack, stacking, and real decoding. Final backend suite includes export regression. |
+| QA-11 | PASS for upgraded candidate, sizing and keyboard navigation. Exact clean-profile installation remains unverified. |
+| QA-12 | NOT_IMPLEMENTED in this milestone. |

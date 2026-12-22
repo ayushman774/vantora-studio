@@ -1,5 +1,21 @@
 # Test results
 
+### 2026-12-18 — Preserve and Update retest on the atomic endpoint
+
+QA-07 PASS on Windows product revision `7f9e2c5`. In the native editor, Preserve created endpoints at frames 1 and 8 around occupied interior frames 5, 6, and 7. All four original rows, including IDs, transforms and timestamps, matched the before snapshot. Repeating Preserve rejected the occupied endpoints. Switching to Update changed only both endpoint positions, from −1948 and −1448 to −2448 and −1948. The endpoint IDs and every original row remained identical. The prior confirmed replacement and Undo/Redo run covers the remaining preset policy.
+
+The final OpenAPI comparison against v0.19 found all 33 legacy paths and 38 legacy schemas identical (two additive paths and six additive schemas).
+
+### 2026-12-18 — Release candidate package, upgrade and compatibility
+
+Built the exact x64 NSIS package from product revision `7f9e2c5`. The installer SHA-256 is `3AF23FBEF211C9589B0274CF3610466BB7CB672A0120BADAB0F6A7E347D9AA24`. Installed the previous `808a412` package and opened its Projects page. Upgraded to the candidate using its actual installer. Both installers exited 0. The installed binary SHA-256 was `F217E60BCB4C311B5304BE40133029E412BE6B47E340396EC03650DB43016132` and only three bytes differed from the loose build, the NSIS bundle marker inserted during packaging. The disposable SQLite logical digest and hashes for five files in the checked media folders were identical before and after the upgrade. SQLite integrity and foreign-key checks passed.
+
+Opened the installed candidate, verified the existing project, resized the native window to 918×682, observed the responsive Overview and Projects layouts, and activated Open projects with Tab and Enter while a visible focus ring was present. Maximized the window and opened the saved season, episode, scene and shot workspace. Upgrade, startup, navigation, keyboard focus and sizing passed. Clean installation on an isolated Windows profile and the final installed legacy/editor smoke remain open.
+
+Re-executed the compatibility fixture and compared 13 legacy API reads under v0.19, v0.20 after migration, and a fresh v0.20 startup. All reads, logical contents across 16 SQLite tables and the two original artwork hashes matched. CI run 50261197662 passed both Backend tests and Desktop TypeScript and Vite build for `7f9e2c5`.
+
+On December 22 the complete candidate backend suite passed again, 112 tests in 63.99 seconds with the expected duplicate-identity warning from the deliberate atomic-rollback test. The final installed-editor smoke could not resume because automatic approval review reached its usage limit when reopening the app and QA backend.
+
 ### 2026-12-17/18 — Confirmed preset replacement and scoped history
 
 The native Replace confirmation was exercised on the disposable Hero layer for frames 0–5. The original build saved two generated endpoints, and a subsequent restart retained offsets 0, 5, 6, and 7. Both outside keyframe IDs survived. Reviewing the preset history implementation showed that Undo and Redo wrote every keyframe on the layer and used multiple independent requests. Preset apply and history now share the existing atomic range endpoint, retaining occupied endpoint IDs, preserving interior keyframes under Preserve and Update, and restricting replacement and history to the reviewed range. The complete backend suite passed (112 tests) and TypeScript, Vite, and native release builds passed.
