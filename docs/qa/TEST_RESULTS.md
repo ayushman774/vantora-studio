@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-22 — Native runner investigation
+
+On verification-only head `651636b`, [CI](https://github.com/ayushman774/vantora-studio/actions/runs/51115498996) passed; [Windows run](https://github.com/ayushman774/vantora-studio/actions/runs/51115499114) again passed clean install, upgrade, the 18 legacy API readbacks, 16 database tables, three media hashes, integrity and foreign keys. The native UI test failed prior to UI interaction at `Installed WebView2 did not expose its isolated test CDP endpoint` (45-second deadline; process did not exit). The test did not establish a product bug or a native UI pass. The subsequent harness uses supported Windows UI Automation and real application controls on an isolated runner, with identical readback checks and no remote debugging or policy changes. Result pending.
+
 ### 2026-12-22 — Full hosted CI and Windows upgrade
 
 Verification-only revision `4e87d2a`: [CI run 51111465868](https://github.com/ayushman774/vantora-studio/actions/runs/51111465868) passed all 112 backend tests without skips (two known warnings), four desktop contracts, Vite production build and the actual browser workflow. The browser logs confirm legacy frame and saved layer edits, read-only planning and conflict cancellation, atomic apply/undo/redo, reload, two viewport screenshots and no uncaught JS errors. [Windows run 51111465846](https://github.com/ayushman774/vantora-studio/actions/runs/51111465846) passed clean installation and upgrade from the v0.19 baseline. The installed executable changed SHA-256 to `5724EB8A5D11C6F12F37922AAF1DC4A9D9C44E2B08A4E3697777F9707814865C`; 18 API reads, 16 table digests and three real media files were unchanged; SQLite integrity and foreign keys passed. No user installation or data was used. Installed native WebView2 interaction is pending.

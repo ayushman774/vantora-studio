@@ -152,13 +152,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Project compatibility check failed: $LASTEXITCODE" }
           Write-Host 'PASS: baseline installer was replaced and existing fixture data is readable unchanged. Native interactive launch remains separate.'
 
-      - name: Exercise installed candidate WebView2 editor against isolated migrated project
+      - name: Exercise installed candidate Windows editor against isolated migrated project (UI Automation)
         working-directory: apps/backend
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python -m pip install playwright==1.66.1
-          if ($LASTEXITCODE -ne 0) { throw "Playwright installation failed: $LASTEXITCODE" }
+          python -m pip install pywinauto==0.6.9
+          if ($LASTEXITCODE -ne 0) { throw "Windows UI Automation dependency installation failed: $LASTEXITCODE" }
           $source = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-fixture'
           $fixture = Join-Path $env:RUNNER_TEMP 'vantora-native-fixture'
           if (Test-Path -LiteralPath $fixture) { throw 'Expected fresh native data directory.' }
@@ -178,7 +178,7 @@ jobs:
               } catch { Start-Sleep -Milliseconds 500 }
             }
             if (-not $ready) { throw 'Native test backend never became ready.' }
-            python "$env:GITHUB_WORKSPACE/scripts/qa/browser_smoke.py" --manifest "$manifest" --screenshots "$evidence" --native-exe "$exe"
+            python "$env:GITHUB_WORKSPACE/scripts/qa/native_uia_smoke.py" --manifest "$manifest" --screenshots "$evidence" --native-exe "$exe"
             if ($LASTEXITCODE -ne 0) { throw "Native installed editor verification failed: $LASTEXITCODE" }
           } finally {
             if (-not $backend.HasExited) { Stop-Process -Id $backend.Id -ErrorAction Stop }
