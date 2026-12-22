@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-v0.20 animation planning. Branch `feature/ai-animation-planning-v020`. Release candidate product revision `7f9e2c5`; v0.19 baseline `d90a3ed`. [Draft PR #21](https://github.com/ayushman774/vantora-studio/pull/21) targets `main`.
+v0.20 animation planning. Branch `feature/ai-animation-planning-v020`. Release candidate product revision `41b72fe` (subsequent verification-only changes do not alter desktop/backend product code); v0.19 baseline `d90a3ed`. [Draft PR #21](https://github.com/ayushman774/vantora-studio/pull/21) targets `main`.
 
 | Task | Status | Evidence or remaining work |
 | --- | --- | --- |
@@ -25,12 +25,20 @@ The previous source fix `fa7b466` passed regular CI. The isolated Windows CI wor
 
 The wider edit-contract audit also reproduced the analogous layer inspector defect. The client now excludes read-only ownership and timestamps from layer PATCH requests. Four desktop unit contract tests passed, as did the full TypeScript/Vite build and real FastAPI layer edit plus atomic apply/conflict/undo/redo checks. The live test used disposable data, migrated all 17 revisions, and passed SQLite integrity and foreign-key checks. A fresh generated OpenAPI comparison matched all 33 legacy paths and 38 schemas, with exactly two new paths and six new schemas. The changed source requires the new CI installer run and installed native smoke before merge.
 
+### December 22 — Exact candidate packaging, browser interaction and stronger CI
+
+The `41b72fe` candidate passed [regular CI](https://github.com/ayushman774/vantora-studio/actions/runs/51098379272) (109 backend passes, three FFmpeg-dependent skips, four desktop contract tests, production build) and the [Windows x64 installer run](https://github.com/ayushman774/vantora-studio/actions/runs/51098379425) (successful clean install). The independent complete backend suite passed all 112 tests with FFmpeg present. CI now explicitly installs FFmpeg and FFprobe to prevent the render regressions being skipped when those binaries are absent.
+
+The exact production Vite bundle was exercised in Chromium with the real candidate FastAPI backend and a migrated v0.19 disposable project. Saved frame and layer edits, zero/opacity values, original IDs and creation times, unrelated frame 47, read-only draft preview and approval, playback/pause/scrub, replaced-range confirmation/cancellation, atomic apply, Undo/Redo and reload persistence passed. Screenshots were reviewed at 1320×820 and 918×682; no uncaught JavaScript errors. A reusable browser smoke is now in CI. This is actual rendered browser interaction, **not** Windows Tauri/WebView2 acceptance.
+
+A separate Windows runner upgrade workflow will install the pinned v0.19 setup then the candidate setup, verify replacement of the installed executable and validate a real disposable project. The fixture was tested locally: 18 legacy API responses and rows in all 16 SQLite tables were identical, SHA-256 of artwork/reference/audio unchanged, and integrity and foreign-key checks passed. A deliberately modified artwork was rejected. Windows upgrade CI is pending until the workflow runs; launch and interaction on installed Windows remain separate.
+
 The proposal generator is read-only. Apply and history use scoped, atomic range writes. The offline planner is the default; the optional provider remains backend-configured. There is no planner database migration.
 
 ## Remaining release gates
 
 1. Installed-candidate native smoke for the legacy frame Animate editor and planner apply/history. Reuse recorded native coverage for unchanged workflows and the complete regression suite for CRUD and isolation.
-2. Final candidate clean-install path on an isolated Windows profile or explicit acceptance of the already verified upgrade path.
+2. Verify Windows upgrade workflow on the final PR head. The exact product source already passed a clean installer run on a fresh hosted Windows runner; installed launch with existing data remains separate.
 3. Live-provider verification or the owner's explicit approval to release the deterministic default with optional model validation deferred. Configuration is documented in [AI provider architecture](AI_PROVIDER_ARCHITECTURE.md).
 4. Final documentation, CI on the final PR head, and explicit merge approval. Begin v0.21 only after the merge succeeds.
 

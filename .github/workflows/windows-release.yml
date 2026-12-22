@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'apps/desktop/**'
+      - 'apps/backend/**'
+      - 'scripts/qa/upgrade_data.py'
       - '.github/workflows/windows-release.yml'
   workflow_dispatch:
 
@@ -65,4 +67,87 @@ jobs:
           }
           Get-FileHash -LiteralPath $exe -Algorithm SHA256 | Format-List
           Write-Host 'PASS: exact build installed in the fresh runner target; desktop executable present.'
-          Write-Host 'Native interactive editor behavior and real-user Windows upgrade remain separate acceptance checks.'
+          Write-Host 'Native interactive editor behavior remains a separate acceptance check.'
+
+  windows-upgrade:
+    name: Upgrade from v0.19 with existing project data
+    runs-on: windows-2025
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          # The known v0.19 baseline. A milestone code upgrade can share a bundle version.
+          ref: d90a3ed254ca614da600c28e1bafba4abe812115
+          path: upgrade-baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            upgrade-baseline/apps/desktop/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build baseline installer
+        working-directory: upgrade-baseline/apps/desktop
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed: $LASTEXITCODE" }
+          npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Install baseline desktop in a disposable directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installDir = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-install'
+          if (Test-Path -LiteralPath $installDir) { throw 'Expected fresh upgrade target.' }
+          $installers = @(Get-ChildItem -LiteralPath 'upgrade-baseline/apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis' -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected one baseline installer.' }
+          Get-FileHash -LiteralPath $installers[0].FullName -Algorithm SHA256 | Format-List
+          $process = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Baseline installation failed: $($process.ExitCode)" }
+          $oldHash = (Get-FileHash -LiteralPath (Join-Path $installDir 'vantora-studio.exe') -Algorithm SHA256).Hash
+          $oldHash | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'vantora-baseline-hash.txt')
+          Write-Host "Baseline installed executable SHA256: $oldHash"
+      - name: Seed actual v0.19 backend project and artwork
+        working-directory: upgrade-baseline/apps/backend
+        shell: pwsh
+        run: |
+          python -m pip install -e ".[dev]"
+          if ($LASTEXITCODE -ne 0) { throw "Backend dependency installation failed: $LASTEXITCODE" }
+          python "$env:GITHUB_WORKSPACE/scripts/qa/upgrade_data.py" seed --data-root "$env:RUNNER_TEMP/vantora-upgrade-fixture" --manifest "$env:RUNNER_TEMP/vantora-upgrade-manifest.json"
+      - name: Build current candidate installer
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed: $LASTEXITCODE" }
+          npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Replace the baseline installation with the candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installDir = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-install'
+          $exe = Join-Path $installDir 'vantora-studio.exe'
+          $oldHash = (Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'vantora-baseline-hash.txt')).Trim()
+          if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $oldHash) { throw 'Baseline installation changed unexpectedly.' }
+          $installers = @(Get-ChildItem -LiteralPath 'apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis' -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected one candidate installer.' }
+          Get-FileHash -LiteralPath $installers[0].FullName -Algorithm SHA256 | Format-List
+          $process = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Upgrade failed: $($process.ExitCode)" }
+          $newHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          if ($newHash -eq $oldHash) { throw 'Installed desktop executable was not replaced.' }
+          Write-Host "Candidate installed executable SHA256: $newHash"
+      - name: Validate candidate backend against the original project
+        working-directory: apps/backend
+        shell: pwsh
+        run: |
+          python -m pip install -e ".[dev]"
+          if ($LASTEXITCODE -ne 0) { throw "Backend dependency installation failed: $LASTEXITCODE" }
+          python "$env:GITHUB_WORKSPACE/scripts/qa/upgrade_data.py" verify --data-root "$env:RUNNER_TEMP/vantora-upgrade-fixture" --manifest "$env:RUNNER_TEMP/vantora-upgrade-manifest.json"
+          if ($LASTEXITCODE -ne 0) { throw "Project compatibility check failed: $LASTEXITCODE" }
+          Write-Host 'PASS: baseline installer was replaced and existing fixture data is readable unchanged. Native interactive launch remains separate.'

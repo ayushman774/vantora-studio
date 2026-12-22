@@ -1,5 +1,13 @@
 # Test results
 
+### 2026-12-22 — Exact candidate CI and browser workflow
+
+Product source `41b72fe`: [regular CI 51098379272](https://github.com/ayushman774/vantora-studio/actions/runs/51098379272) passed (109 backend tests, 3 FFmpeg-dependent skips, 4 desktop API contract tests, production Vite build). [Windows installer smoke 51098379425](https://github.com/ayushman774/vantora-studio/actions/runs/51098379425) passed on a clean hosted Windows runner. Setup SHA-256 `0FF43EE88217961F9425192C1C8360E3D63A1909100CBDC9F4AD998718DCDAE2`; installed executable `E3513EA26C44318785F045FF57565280C09CC4763417D28055F215183E9450D2`.
+
+A subsequent Linux Chromium run rendered the built UI at 1320×820 and 918×682 with a real FastAPI backend and synthetic migrated v0.19 project. Verified legacy Animate PATCH 200 preserving the saved ID, creation timestamp and unrelated frame 47, explicit zeros, cancelled edit, layer PATCH 200 with same preservation, built-in proposal with edited frame 12, playback/pause/scrub, approval without writes, cancel replacement, confirm replacement, atomic range Apply/Undo/Redo, reopened persistence and zero uncaught JavaScript errors. Reviewed rendered screenshots; controls were legible and usable. This does not constitute native Windows interaction.
+
+The upgrade fixture creates a project hierarchy, character/reference, PNG asset, WAV audio/clip, layer and frame keyframes through the actual v0.19 API. Candidate startup, repeat migration, 18 reads, 16 table digests and three media digests matched; SQLite integrity and foreign-key checks passed. Deliberate modification of one disposable artwork caused the verification to fail as intended. The new Windows upgrade workflow builds the pinned baseline and candidate, installs both in an isolated target and requires the installed exe to change. Final CI pending; no user project data or production installer was modified or distributed.
+
 ### 2026-12-22 — Expanded regression and isolated Windows clean installation
 
 Commit `4d494318`: [Windows installer smoke 51096876150](https://github.com/ayushman774/vantora-studio/actions/runs/51096876150) passed toolchain, locked dependencies, unit checks, x64 NSIS build, and silent clean install. Installer SHA-256: `75C245F7836F8FEDF68D1EA77D8F882ADF22DB19FD632C7A475D0D5BE3CD6467`; installed desktop binary SHA-256: `D3CBB9E80F2B6FAC6DF2FFDDBACBC0B6FE86C4409F86DC03CAEEA44D5C85CD7A`. No user-machine files or app data used, no package uploaded/distributed; interactive editor and upgrade still separate.
