@@ -50,3 +50,13 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 
 - QA-10: PASS, all 112 backend tests with FFmpeg/FFprobe present (no skips).
 - QA-11: PASS, fresh installer and v0.19 upgrade on hosted Windows for `4e87d2a`, preserving 18 readbacks/16 table digests/three media hashes and SQLite integrity. Native installed launch and editor interaction remain pending.
+
+### December 22 — Final installed native and regression verification
+
+- QA-04 / QA-06: PASS, exact current installed frame and layer edit/cancel, saved zero values and identity, unrelated keyframe preserved.
+- QA-09: PASS, real Windows proposal generation, draft changes, preview play/pause, frame 10/42 accessibility scrub, read-only approval, overlap cancellation/replace, confirmed write, Undo/Redo and persistence. Physical mouse/arrow-key scrub is not independently verified on this installed build; browser interaction passed.
+- QA-11: PASS, exact clean install, baseline replacement, 18/16/3 untouched readbacks/digests/hashes, installed launch, actual restart and 1044×788 → 918×682 native resize with screenshots visually reviewed.
+- QA-08: Optional live endpoint still BLOCKED; deterministic planner and protocol/fallback fixtures passed.
+- QA-10: PASS, 112 tests with full FFmpeg regression, zero skips.
+
+Evidence: [regular CI 51131132093](https://github.com/ayushman774/vantora-studio/actions/runs/51131132093), [Windows CI 51131131897](https://github.com/ayushman774/vantora-studio/actions/runs/51131131897), [native rendered evidence](https://github.com/ayushman774/vantora-studio/actions/runs/51131131897/artifacts/17578247065), verification head `edf9491`, unchanged product revision `41b72fe`.

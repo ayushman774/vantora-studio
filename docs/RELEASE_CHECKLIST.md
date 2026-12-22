@@ -1,11 +1,12 @@
 # Release checklist
 
-- [ ] Verify final PR CI including the full FFmpeg regression, Chromium workflow smoke and Windows packaging. Product revision `41b72fe` passed the existing CI and Windows x64 clean installer, all 112 backend tests independently, four desktop contracts and production Vite smoke.
+- [x] Full FFmpeg regression (112 backend passes, zero skips), four desktop API contracts, production build and real Chromium workflow passed on [verification head edf9491](https://github.com/ayushman774/vantora-studio/actions/runs/51131132093).
 - [x] Compare prior API contracts and verify existing project and database compatibility.
-- [ ] Complete final installed legacy frame Animate, layer editor and planner apply/history smoke. These passed real Chromium/production Vite interaction and API readbacks; the earlier native revision also passed other recorded workflows.
+- [x] Installed legacy frame Animate, layer editor and planner preview/approval/apply/history smoke passed in [native Windows CI](https://github.com/ayushman774/vantora-studio/actions/runs/51131131897).
 - [x] Verify generated media technically and through playback using the recorded native exports and real FFmpeg regression evidence.
-- [x] Candidate NSIS replacement from v0.19 passed in hosted Windows CI on `4e87d2a`. Fixture data and media remained unchanged.
-- [ ] Verify actual installed native launch and editor interaction with the disposable migrated data.
-- [x] Clean installation of product source `41b72fe` on a fresh hosted Windows runner passed; final CI must remain green.
-- [ ] Resolve the live-provider release decision. Critical regressions found so far are fixed and retested. Remaining limitations are documented.
+- [x] Current NSIS replacement from v0.19 passed on `edf9491`; 18 legacy API reads, 16 tables, three media hashes unchanged, integrity/FK valid.
+- [x] Installed native launch, editor interaction, restart and responsive resize of migrated disposable data passed; [eight evidence screenshots](https://github.com/ayushman774/vantora-studio/actions/runs/51131131897/artifacts/17578247065) reviewed.
+- [x] Fresh x64 installation passed on `edf9491`; final PR head must remain green before merging.
+- [ ] Separate physical keyboard/mouse preview scrub confirmation if required; exact frame 10/42 passed via standard native accessibility action, browser scrub passed.
+- [ ] Resolve optional live-provider release decision; deterministic default and provider protocol fixtures are verified; no authorized live endpoint was used.
 - [ ] Obtain explicit user approval, merge only after required checks pass, and record the merge commit and next baseline.
