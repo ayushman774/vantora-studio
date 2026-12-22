@@ -268,15 +268,16 @@ def main():
         print("PASS legacy frame edit and cancel through installed window", flush=True)
         ui.click("Storyboard")
         layers(ui)
-        # The layer keyframe list presents two Edit controls, in ascending frame order.
-        # Select through the frame-zero timeline marker as a physical click: its
-        # pointer-down/up handlers do not use the standard InvokePattern.
-        marker = ui.button("QA layer keyframe at frame 0")
-        marker.set_focus()
-        box = marker.rectangle()
-        outer = ui.window.rectangle()
-        assert outer.left <= box.mid_point().x <= outer.right and outer.top <= box.mid_point().y <= outer.bottom
-        marker.click_input()
+        # Use the layer keyframe list's explicit Edit action, as a user can.
+        # The timeline marker was outside the hosted runner's window bounds;
+        # InvokePattern on the list button exercises the same real editor
+        # without requiring an off-screen physical mouse click.
+        # VisualLayerEditor renders the sorted API points with one Edit each.
+        editor = ui.find("Edit", ("Button",), scope=lambda: ui.group("Layer inspector"),
+                         count=2, index=0)
+        assert editor.is_enabled()
+        editor.click()
+        ui.assert_value(r"Timeline frame\s*frame", 0, automation_id="vl-keyframe-frame_offset")
         ui.fill(r"Position X\s*px", 0, automation_id="vl-keyframe-position_x")
         ui.fill(r"Position Y\s*px", 35, automation_id="vl-keyframe-position_y")
         ui.fill(r"Opacity\s*0[–-]1", 0.5, automation_id="vl-keyframe-opacity")
