@@ -19,6 +19,12 @@ The isolated Linux checkout reproduced a legacy frame keyframe edit contract bug
 
 This source fix requires a new Windows release candidate. The tested previous installer remains recorded above; it does not verify the changed source. Linux Chromium UI smoke was attempted but the browser executable was unavailable. Final native legacy frame edit, planner apply/history, clean-install verification, live-provider decision, final CI and explicit merge approval remain required.
 
+### December 22 — Wider regression and Windows CI
+
+The previous source fix `fa7b466` passed regular CI. The isolated Windows CI workflow on `4d494318` built the x64 NSIS installer, performed a silent clean installation in a fresh runner target, and validated the installed executable ([run 51096876150](https://github.com/ayushman774/vantora-studio/actions/runs/51096876150)). No installer was distributed. This is packaging evidence, not interactive native UI proof.
+
+The wider edit-contract audit also reproduced the analogous layer inspector defect. The client now excludes read-only ownership and timestamps from layer PATCH requests. Four desktop unit contract tests passed, as did the full TypeScript/Vite build and real FastAPI layer edit plus atomic apply/conflict/undo/redo checks. The live test used disposable data, migrated all 17 revisions, and passed SQLite integrity and foreign-key checks. A fresh generated OpenAPI comparison matched all 33 legacy paths and 38 schemas, with exactly two new paths and six new schemas. The changed source requires the new CI installer run and installed native smoke before merge.
+
 The proposal generator is read-only. Apply and history use scoped, atomic range writes. The offline planner is the default; the optional provider remains backend-configured. There is no planner database migration.
 
 ## Remaining release gates

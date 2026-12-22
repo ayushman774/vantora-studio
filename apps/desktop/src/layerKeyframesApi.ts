@@ -21,5 +21,12 @@ async function request<T>(url:string,method="GET",data?:object):Promise<T>{
 }
 export const listLayerKeyframes=(s:KeyframeScope,id:string)=>request<LayerKeyframe[]>(root(s,id));
 export const createLayerKeyframe=(s:KeyframeScope,id:string,data:KeyframeInput)=>request<LayerKeyframe>(root(s,id),"POST",data);
-export const updateLayerKeyframe=(s:KeyframeScope,id:string,keyframeId:string,data:Partial<KeyframeInput>)=>request<LayerKeyframe>(root(s,id)+"/"+encodeURIComponent(keyframeId),"PATCH",data);
+// Layer drafts can originate from saved API responses. Exclude ownership
+// and timestamps, while preserving explicit zero values and partial edits.
+export const updateLayerKeyframe=(s:KeyframeScope,id:string,keyframeId:string,data:Partial<KeyframeInput>)=>{
+ const {frame_offset,position_x,position_y,scale,rotation,opacity,easing}=data;
+ return request<LayerKeyframe>(root(s,id)+"/"+encodeURIComponent(keyframeId),"PATCH",{
+  frame_offset,position_x,position_y,scale,rotation,opacity,easing,
+ });
+};
 export const deleteLayerKeyframe=(s:KeyframeScope,id:string,keyframeId:string)=>request<void>(root(s,id)+"/"+encodeURIComponent(keyframeId),"DELETE");

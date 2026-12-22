@@ -33,3 +33,9 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | QA-10 | PASS — prior native MP4 export, playback, camera, dissolve, soundtrack, stacking, and real decoding. Final backend suite includes export regression. |
 | QA-11 | PASS for upgraded candidate, sizing and keyboard navigation. Exact clean-profile installation remains unverified. |
 | QA-12 | NOT_IMPLEMENTED in this milestone. |
+
+### Wider release-candidate follow-up (December 22)
+
+- QA-04 legacy frame edit and QA-06 visual-layer property edits: both metadata serialization bugs reproduced and fixed. Four desktop API contract tests and real FastAPI request/readback checks passed, but native installed editor interaction remains pending.
+- QA-09 deterministic plan read-only preview, no-consent and stale conflict rejection, atomic apply and undo/redo revalidated on disposable data. The native installed application still requires final interaction coverage.
+- QA-11 prior head `4d494318`: Windows x64 setup build and silent clean install passed on a fresh GitHub runner. Repeat for the current source, and verify installed native startup/editor/upgrade separately.
