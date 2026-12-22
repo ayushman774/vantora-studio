@@ -1,0 +1,68 @@
+name: Windows installer smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/desktop/**'
+      - '.github/workflows/windows-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installer:
+    # Use an ephemeral standard Windows x64 runner. No developer data is used.
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Check native toolchain
+        run: |
+          rustup show
+          rustc --version
+          cargo --version
+      - name: Install locked desktop dependencies
+        run: npm ci
+      - name: Test desktop API contracts
+        run: npm run test:unit
+      - name: Build Windows x64 NSIS installer
+        run: npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Verify clean installation on disposable runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = @(Get-ChildItem -LiteralPath 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis' -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) {
+            throw "Expected exactly one NSIS setup executable; found $($installers.Count)."
+          }
+          $installer = $installers[0]
+          Write-Host "Installer: $($installer.Name)"
+          Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256 | Format-List
+          $installDir = Join-Path $env:RUNNER_TEMP 'vantora-clean-install'
+          if (Test-Path -LiteralPath $installDir) {
+            throw 'The disposable installation target already exists.'
+          }
+          # NSIS requires /D= as the final argument; /S requests silent installation.
+          $process = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Installer returned exit code $($process.ExitCode)."
+          }
+          $exe = Join-Path $installDir 'vantora-studio.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw 'Installed desktop executable is missing.'
+          }
+          Get-FileHash -LiteralPath $exe -Algorithm SHA256 | Format-List
+          Write-Host 'PASS: exact build installed in the fresh runner target; desktop executable present.'
+          Write-Host 'Native interactive editor behavior and real-user Windows upgrade remain separate acceptance checks.'
