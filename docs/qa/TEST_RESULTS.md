@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-22 — Full hosted CI and Windows upgrade
+
+Verification-only revision `4e87d2a`: [CI run 51111465868](https://github.com/ayushman774/vantora-studio/actions/runs/51111465868) passed all 112 backend tests without skips (two known warnings), four desktop contracts, Vite production build and the actual browser workflow. The browser logs confirm legacy frame and saved layer edits, read-only planning and conflict cancellation, atomic apply/undo/redo, reload, two viewport screenshots and no uncaught JS errors. [Windows run 51111465846](https://github.com/ayushman774/vantora-studio/actions/runs/51111465846) passed clean installation and upgrade from the v0.19 baseline. The installed executable changed SHA-256 to `5724EB8A5D11C6F12F37922AAF1DC4A9D9C44E2B08A4E3697777F9707814865C`; 18 API reads, 16 table digests and three real media files were unchanged; SQLite integrity and foreign keys passed. No user installation or data was used. Installed native WebView2 interaction is pending.
+
 ### 2026-12-22 — Exact candidate CI and browser workflow
 
 Product source `41b72fe`: [regular CI 51098379272](https://github.com/ayushman774/vantora-studio/actions/runs/51098379272) passed (109 backend tests, 3 FFmpeg-dependent skips, 4 desktop API contract tests, production Vite build). [Windows installer smoke 51098379425](https://github.com/ayushman774/vantora-studio/actions/runs/51098379425) passed on a clean hosted Windows runner. Setup SHA-256 `0FF43EE88217961F9425192C1C8360E3D63A1909100CBDC9F4AD998718DCDAE2`; installed executable `E3513EA26C44318785F045FF57565280C09CC4763417D28055F215183E9450D2`.

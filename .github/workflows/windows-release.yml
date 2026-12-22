@@ -6,7 +6,7 @@ on:
     paths:
       - 'apps/desktop/**'
       - 'apps/backend/**'
-      - 'scripts/qa/upgrade_data.py'
+      - 'scripts/qa/**'
       - '.github/workflows/windows-release.yml'
   workflow_dispatch:
 
@@ -151,3 +151,47 @@ jobs:
           python "$env:GITHUB_WORKSPACE/scripts/qa/upgrade_data.py" verify --data-root "$env:RUNNER_TEMP/vantora-upgrade-fixture" --manifest "$env:RUNNER_TEMP/vantora-upgrade-manifest.json"
           if ($LASTEXITCODE -ne 0) { throw "Project compatibility check failed: $LASTEXITCODE" }
           Write-Host 'PASS: baseline installer was replaced and existing fixture data is readable unchanged. Native interactive launch remains separate.'
+
+      - name: Exercise installed candidate WebView2 editor against isolated migrated project
+        working-directory: apps/backend
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install playwright==1.66.1
+          if ($LASTEXITCODE -ne 0) { throw "Playwright installation failed: $LASTEXITCODE" }
+          $source = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-fixture'
+          $fixture = Join-Path $env:RUNNER_TEMP 'vantora-native-fixture'
+          if (Test-Path -LiteralPath $fixture) { throw 'Expected fresh native data directory.' }
+          Copy-Item -LiteralPath $source -Destination $fixture -Recurse
+          $exe = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-install/vantora-studio.exe'
+          $manifest = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-manifest.json'
+          $evidence = Join-Path $env:RUNNER_TEMP 'vantora-native-screenshots'
+          $env:STUDIO_DATA_ROOT = $fixture
+          $backend = Start-Process -FilePath (Get-Command python).Source -ArgumentList '-m uvicorn app.main:app --host 127.0.0.1 --port 8000' -WorkingDirectory $PWD.Path -NoNewWindow -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/vantora-native-backend.log" -RedirectStandardError "$env:RUNNER_TEMP/vantora-native-backend-error.log"
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              if ($backend.HasExited) { throw 'Native test backend exited unexpectedly.' }
+              try {
+                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/v1/system/health' -TimeoutSec 2
+                if ($health.status -eq 'ready') { $ready = $true; break }
+              } catch { Start-Sleep -Milliseconds 500 }
+            }
+            if (-not $ready) { throw 'Native test backend never became ready.' }
+            python "$env:GITHUB_WORKSPACE/scripts/qa/browser_smoke.py" --manifest "$manifest" --screenshots "$evidence" --native-exe "$exe"
+            if ($LASTEXITCODE -ne 0) { throw "Native installed editor verification failed: $LASTEXITCODE" }
+          } finally {
+            if (-not $backend.HasExited) { Stop-Process -Id $backend.Id -ErrorAction Stop }
+            Remove-Item Env:STUDIO_DATA_ROOT -ErrorAction SilentlyContinue
+          }
+      - name: Preserve native QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vantora-windows-native-evidence
+          path: |
+            ${{ runner.temp }}/vantora-native-screenshots
+            ${{ runner.temp }}/vantora-native-backend.log
+            ${{ runner.temp }}/vantora-native-backend-error.log
+          if-no-files-found: warn
+          retention-days: 7

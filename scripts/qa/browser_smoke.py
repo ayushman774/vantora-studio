@@ -1,9 +1,10 @@
 """Exercise production Vite output with a real local backend and disposable project.
 
-Seed the dedicated fixture with upgrade_data.py first. This is Chromium coverage,
-not a substitute for the installed Windows Tauri acceptance test.
+Seed the dedicated fixture with upgrade_data.py first. Chromium is the default;
+installed Windows WebView2 coverage is optional and hosted-runner-only.
 """
 import argparse
+from contextlib import ExitStack
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -12,7 +13,9 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--manifest", type=Path, required=True)
 parser.add_argument("--screenshots", type=Path, required=True)
 parser.add_argument("--browser-config", type=Path, help="Optional local Chromium executable and args JSON")
+parser.add_argument("--native-exe", type=Path, help="Installed Vantora executable in a disposable Windows CI target")
 args = parser.parse_args()
+assert not (args.native_exe and args.browser_config), "Choose native or browser configuration, not both"
 root = args.screenshots.resolve()
 root.mkdir(parents=True, exist_ok=True)
 config = json.loads(args.browser_config.read_text()) if args.browser_config else {"path": None, "args": []}
@@ -24,9 +27,14 @@ frame_keys=next(k for k in manifest['api'] if '/layers/' not in k and k.endswith
 layer_keys=next(k for k in manifest['api'] if '/layers/' in k and k.endswith('/keyframes'))
 api='http://127.0.0.1:8000'
 
-with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=config['path'], args=config['args'], headless=True)
-    page=browser.new_page(viewport={'width':1320,'height':820})
+with sync_playwright() as pw, ExitStack() as cleanup:
+    if args.native_exe:
+        from native_adapter import launch_installed, resize_native
+        browser, page, native_pid = cleanup.enter_context(launch_installed(pw, args.native_exe))
+    else:
+        browser = pw.chromium.launch(executable_path=config['path'], args=config['args'], headless=True)
+        cleanup.callback(browser.close)
+        page = browser.new_page(viewport={'width':1320,'height':820})
     page.set_default_timeout(15000)
     errors=[]; page.on('pageerror', lambda e: errors.append(str(e)))
     def btn(name,scope=page): return scope.get_by_role('button',name=name,exact=True)
@@ -36,7 +44,10 @@ with sync_playwright() as pw:
         return response.json()
     def screenshot(name): page.screenshot(path=str(root/(name+'.png')),full_page=True)
     def open_storyboard():
-        page.goto('http://127.0.0.1:1420')
+        if args.native_exe:
+            page.reload(wait_until='domcontentloaded')
+        else:
+            page.goto('http://127.0.0.1:1420')
         btn('Open projects').click(); btn('Open project').click(); btn('Seasons & Episodes').click(); btn('Scenes & Shots').click(); btn('Storyboard').click()
         expect(page.get_by_role('heading',name='QA frame',exact=True)).to_be_visible()
     def slim(rows):return [{k:v for k,v in p.items() if k not in ('created_at','updated_at')} for p in rows]
@@ -103,10 +114,13 @@ with sync_playwright() as pw:
     assert slim(data(layer_keys))==slim(applied) and data(layer_keys)[-1]==layer_saved[-1]
     print('PASS preview, edited proposal, read-only approval, conflict cancellation, atomic apply, undo, redo',flush=True)
     open_storyboard(); btn('Animate').click(); btn('Edit keyframe 0').click(); expect(page.locator('#ak-x')).to_have_value('0'); expect(page.locator('#ak-y')).to_have_value('75'); expect(page.locator('#ak-opacity')).to_have_value('0')
-    page.set_viewport_size({'width':918,'height':682}); screenshot('05-minimum-legacy')
+    if args.native_exe:
+        resize_native(native_pid, page)
+    else:
+        page.set_viewport_size({'width':918,'height':682})
+    screenshot('05-minimum-legacy')
     btn('Storyboard').click(); btn('Layers').click(); page.get_by_role('region',name='Visual layer stack').get_by_role('button',name='QA layer Layer 0 · Visible').click(); expect(page.get_by_role('heading',name='Layer keyframes')).to_be_visible()
     assert slim(data(layer_keys))==slim(applied)
     screenshot('06-minimum-layer')
     assert not errors,errors
-    print('PASS reload persistence, 1320x820 and 918x682 rendered screenshots, zero uncaught JS errors',flush=True)
-    browser.close()
+    print('PASS reload persistence, both viewport sizes rendered, zero uncaught JS errors',flush=True)

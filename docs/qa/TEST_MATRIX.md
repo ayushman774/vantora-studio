@@ -45,3 +45,8 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 - QA-04 / QA-06 / QA-09: PASS in a real Chromium instance using the production Vite UI and FastAPI. Both saved editors, preview/edit/approval, conflict cancellation, apply, history, reload and visual review at default and near-minimum desktop dimensions passed. Windows installed interaction remains MANUAL_VERIFICATION_REQUIRED.
 - QA-11: exact product source `41b72fe` clean installer passed on Windows; reproducible cross-version fixture verified the 18 API reads, 16 tables and three stored media files locally. Hosted baseline-to-candidate installer replacement pending.
 - QA-10: all 112 backend tests passed independently with FFmpeg; regular CI previously skipped three render tests because FFmpeg was absent. CI now requires FFmpeg/FFprobe.
+
+### December 22 — Hosted upgrade verified
+
+- QA-10: PASS, all 112 backend tests with FFmpeg/FFprobe present (no skips).
+- QA-11: PASS, fresh installer and v0.19 upgrade on hosted Windows for `4e87d2a`, preserving 18 readbacks/16 table digests/three media hashes and SQLite integrity. Native installed launch and editor interaction remain pending.
