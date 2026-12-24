@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-24 - Director dialogue and emotional direction (V021-07)
+
+The full Windows backend suite passed 171 tests in 62.12 seconds with one existing SQLAlchemy rollback-test warning. Three new cases cover ordered performance notes, silent shots, and emotion field bounds. The local HTTP fixture confirms editable dialogue and emotion survive model response validation and silent fields stay empty. Live-model verification remains deferred. Native verification awaits the Director workspace.
+
 ### 2026-12-24 - Director character placement and action (V021-06)
 
 The full Windows backend regression passed 168 tests in 66.14 seconds with one existing SQLAlchemy rollback-test warning. Five new cases cover labeled local staging and action, note order, placement bounds, and rejection or fallback when model action is blank. The local HTTP fixture verifies both staged character action and a static, character-free shot. Live-model verification remains deferred. Native verification awaits the Director workspace.

@@ -63,6 +63,8 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
         "camera_movement": "Slow push-in toward the arriving subject",
         "character_placement": "Mina enters from frame left.",
         "action": "Mina stops at the threshold.",
+        "dialogue": "Mina: Is anyone home?",
+        "emotion": "Tentative, nearly whispered.",
     }, {
         "title": "Empty hallway",
         "action": "Hold on the empty hallway.",
@@ -82,7 +84,11 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
     assert [shot.duration_frames for shot in proposal.content.shots] == [96, 24]
     assert shot.character_placement == "Mina enters from frame left."
     assert shot.action == "Mina stops at the threshold."
+    assert shot.dialogue == "Mina: Is anyone home?"
+    assert shot.emotion == "Tentative, nearly whispered."
     assert proposal.content.shots[1].character_placement == ""
+    assert proposal.content.shots[1].dialogue == ""
+    assert proposal.content.shots[1].emotion == ""
     assert shot.framing == "Wide shot from the doorway"
     assert shot.camera_movement == "Slow push-in toward the arriving subject"
     path, authorization, body = requests[0]
@@ -219,3 +225,33 @@ def test_local_staging_bounds_placement_and_keeps_action():
     shot = planner(planning_request(brief=brief), "revision").content.shots[0]
     assert shot.character_placement == "x" * 5000
     assert shot.action == "Hold."
+
+
+def test_local_dialogue_and_emotion_are_separate_from_action():
+    brief = (
+        "A long hallway.\r\nDialogue: Mina: Hold for 8 seconds.\r\n"
+        "Emotion: Mina is cautious.\r\nDialogue: Jo: Take a close-up.\r\n"
+        "Emotion: Jo sounds distracted."
+    )
+    planner = build_director_planner(Settings(director_provider="deterministic"))
+    shot = planner(planning_request(brief=brief), "revision").content.shots[0]
+    assert shot.dialogue == "Mina: Hold for 8 seconds.\nJo: Take a close-up."
+    assert shot.emotion == "Mina is cautious.\nJo sounds distracted."
+    assert shot.action == "A long hallway."
+    assert shot.framing == "Medium shot"
+    assert shot.duration_frames == 72
+
+
+def test_local_silent_shot_leaves_dialogue_and_emotion_empty():
+    planner = build_director_planner(Settings(director_provider="deterministic"))
+    shot = planner(planning_request(brief="Action: Show the empty road.\nDialogue:\nEmotion:"), "revision").content.shots[0]
+    assert shot.action == "Show the empty road."
+    assert shot.dialogue == ""
+    assert shot.emotion == ""
+
+
+def test_local_emotional_direction_respects_existing_bounds():
+    planner = build_director_planner(Settings(director_provider="deterministic"))
+    shot = planner(planning_request(brief=f"Emotion: {'x' * 5100}"), "revision").content.shots[0]
+    assert shot.emotion == "x" * 5000
+    assert shot.dialogue == ""

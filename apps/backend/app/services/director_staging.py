@@ -1,29 +1,45 @@
-"""Extract explicit blocking notes for deterministic Director drafts."""
+"""Extract explicit staging and performance notes for deterministic Director drafts."""
 
 import re
+from dataclasses import dataclass
 
 from app.services.director_planning import MAX_DIRECTION_LENGTH
 
-STAGING_NOTE = re.compile(
-    r"^[^\S\r\n]*(?P<label>character placement|placement|blocking|action)[^\S\r\n]*:"
-    r"[^\S\r\n]*(?P<note>[^\r\n]*)",
+DIRECTOR_NOTE = re.compile(
+    r"^[^\S\r\n]*(?P<label>character placement|placement|blocking|action|dialogue|emotion)"
+    r"[^\S\r\n]*:[^\S\r\n]*(?P<note>[^\r\n]*)",
     re.IGNORECASE | re.MULTILINE,
 )
 
 
-def recommend_staging(brief: str) -> tuple[str, str]:
-    placements = []
-    actions = []
-    for match in STAGING_NOTE.finditer(brief):
+@dataclass(frozen=True)
+class DirectorNotes:
+    placement: str
+    action: str
+    dialogue: str
+    emotion: str
+    camera_and_timing_brief: str
+
+
+def read_director_notes(brief: str) -> DirectorNotes:
+    notes = {"placement": [], "action": [], "dialogue": [], "emotion": []}
+    for match in DIRECTOR_NOTE.finditer(brief):
+        label = match["label"].lower()
+        field = label if label in notes else "placement"
         note = match["note"].strip()
         if note:
-            notes = actions if match["label"].lower() == "action" else placements
-            notes.append(note)
+            notes[field].append(note)
 
-    placement = "\n".join(placements)[:MAX_DIRECTION_LENGTH].rstrip()
-    action = "\n".join(actions) or STAGING_NOTE.sub("", brief).strip()
-    if not placement:
-        placement = "If a character is visible, keep their position and movement readable within the frame."
-    if not action:
-        action = "Hold on the described staging until the next story beat."
-    return placement, action
+    placement = "\n".join(notes["placement"])[:MAX_DIRECTION_LENGTH].rstrip()
+    action = "\n".join(notes["action"]) or DIRECTOR_NOTE.sub("", brief).strip()
+    camera_and_timing_brief = DIRECTOR_NOTE.sub(
+        lambda match: "" if match["label"].lower() in {"dialogue", "emotion"} else match[0],
+        brief,
+    )
+    return DirectorNotes(
+        placement=placement or "If a character is visible, keep their position and movement readable within the frame.",
+        action=action or "Hold on the described staging until the next story beat.",
+        dialogue="\n".join(notes["dialogue"]),
+        emotion="\n".join(notes["emotion"])[:MAX_DIRECTION_LENGTH].rstrip(),
+        camera_and_timing_brief=camera_and_timing_brief,
+    )

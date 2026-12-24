@@ -18,7 +18,7 @@ from app.services.director_planning import (
     DirectorSceneDraft,
     DirectorShotDraft,
 )
-from app.services.director_staging import recommend_staging
+from app.services.director_staging import read_director_notes
 from app.services.director_timing import recommend_duration_frames
 
 DirectorPlanner = Callable[[DirectorPlanRequest, str], DirectorProposal]
@@ -36,7 +36,10 @@ SYSTEM_PROMPT = (
     "For each shot describe visible action in beat order. Use character_placement for screen position, "
     "depth, entrances, or exits when relevant. Preserve named characters and explicit blocking. "
     "For character-free shots leave character_placement empty and describe what the viewer sees "
-    "even if the image is static. JSON schema: "
+    "even if the image is static. Keep spoken lines in dialogue with their speakers when supplied. "
+    "Preserve supplied wording, leave dialogue empty for silent shots, and use emotion for "
+    "playable delivery or expression cues supported by the brief. Leave emotion empty if there is "
+    "no performance direction to suggest. JSON schema: "
     + json.dumps(DirectorPlanContent.model_json_schema())
 )
 
@@ -51,8 +54,8 @@ class InvalidDirectorResponse(RuntimeError):
 
 def deterministic_plan(plan: DirectorPlanRequest, revision: str) -> DirectorProposal:
     new_scene = plan.destination.mode == "new_scene"
-    framing, movement = recommend_camera(plan.brief, new_scene=new_scene)
-    placement, action = recommend_staging(plan.brief)
+    notes = read_director_notes(plan.brief)
+    framing, movement = recommend_camera(notes.camera_and_timing_brief, new_scene=new_scene)
     title = plan.brief[:160].strip()
     scene = (
         DirectorSceneDraft(title=title, description=plan.brief)
@@ -69,11 +72,13 @@ def deterministic_plan(plan: DirectorPlanRequest, revision: str) -> DirectorProp
             shots=[
                 DirectorShotDraft(
                     title="Opening shot",
-                    action=action,
-                    character_placement=placement,
+                    action=notes.action,
+                    character_placement=notes.placement,
+                    dialogue=notes.dialogue,
+                    emotion=notes.emotion,
                     framing=framing,
                     camera_movement=movement,
-                    duration_frames=recommend_duration_frames(plan.brief),
+                    duration_frames=recommend_duration_frames(notes.camera_and_timing_brief),
                 )
             ],
         ),

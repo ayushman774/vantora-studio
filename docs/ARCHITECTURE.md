@@ -22,4 +22,6 @@ Director timing uses the existing 24 fps timebase. Local drafts recognize timing
 
 For explicit blocking in the local planner, put `Character placement:`, `Placement:`, or `Blocking:` at the start of a line. Use `Action:` for an explicit visible beat. Repeated notes keep their order within each field. Unlabeled story text still supplies the action when no action line is present. Model drafts recommend visible beats and character placement where relevant, with empty placement supported for character-free shots. The directions are editable proposal text.
 
+For performance notes, start a line with `Dialogue:` or `Emotion:`. Local drafts retain the supplied lines in order and keep them separate from visible action. Words in performance notes do not trigger local camera or pacing rules. Empty performance fields support silent shots. The model adapter requests supplied dialogue and playable emotional cues as editable text.
+
 Service-level coverage will verify project isolation, read-only generation, revision checks, and atomic application before the workspace is exposed.
