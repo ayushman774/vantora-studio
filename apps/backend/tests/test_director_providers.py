@@ -1,0 +1,110 @@
+import json
+
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import Settings
+from app.services.director_planning import DirectorPlanRequest
+from app.services.director_providers import (
+    MAX_RESPONSE_BYTES,
+    DirectorProviderUnavailable,
+    InvalidDirectorResponse,
+    build_director_planner,
+)
+
+
+def planning_request(mode="append_shots"):
+    destination = {"mode": mode}
+    if mode == "append_shots":
+        destination["scene_id"] = "private-scene"
+    return DirectorPlanRequest(
+        brief="A quiet arrival",
+        scope={"project_id": "private-project", "season_id": "private-season", "episode_id": "private-episode"},
+        destination=destination,
+    )
+
+
+def model_settings(url, **options):
+    return Settings(
+        director_provider="chat-completions",
+        director_provider_url=url,
+        director_provider_model="fixture-model",
+        **options,
+    )
+
+
+def encode_reply(content):
+    return json.dumps({"choices": [{"message": {"content": json.dumps(content)}}]}).encode()
+
+
+@pytest.mark.parametrize("mode", ["append_shots", "new_scene"])
+def test_default_planner_generates_local_draft(mode, model_endpoint):
+    _, requests, _ = model_endpoint
+    request = planning_request(mode)
+    planner = build_director_planner(Settings(director_provider="deterministic"))
+    proposal = planner(request, "revision")
+    assert proposal.source == "deterministic"
+    assert proposal == planner(request, "revision")
+    assert proposal.content.shots[0].action == request.brief
+    assert (proposal.content.scene is not None) == (mode == "new_scene")
+    assert requests == []
+
+
+def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint):
+    url, requests, reply = model_endpoint
+    reply["body"] = encode_reply({"shots": [{"title": "Arrival", "duration_frames": 96}]})
+    request = planning_request()
+    planner = build_director_planner(model_settings(url, director_provider_api_key="fixture-token"))
+    proposal = planner(request, "private-revision")
+
+    assert proposal.source == "model"
+    assert proposal.scope == request.scope
+    assert proposal.destination == request.destination
+    assert proposal.destination_revision == "private-revision"
+    assert proposal.content.shots[0].duration_frames == 96
+    path, authorization, body = requests[0]
+    assert path == "/chat/completions"
+    assert authorization == "Bearer fixture-token"
+    assert body["model"] == "fixture-model"
+    assert json.loads(body["messages"][1]["content"]) == {
+        "brief": request.brief, "destination": "append_shots",
+    }
+    assert "private-" not in json.dumps(body)
+
+
+@pytest.mark.parametrize("content", [
+    {"shots": []},
+    {"shots": [{"title": "Arrival", "duration_frames": "96"}]},
+    {"shots": [{"title": "Arrival", "duration_frames": 96}], "approved": True},
+    {"shots": [{"title": "Arrival", "duration_frames": 96}], "scene": {"title": "Wrong destination"}},
+])
+def test_model_rejects_invalid_output(model_endpoint, content):
+    url, _, reply = model_endpoint
+    reply["body"] = encode_reply(content)
+    with pytest.raises(InvalidDirectorResponse):
+        build_director_planner(model_settings(url))(planning_request(), "revision")
+
+
+def test_model_response_has_size_limit(model_endpoint):
+    url, _, reply = model_endpoint
+    reply["body"] = b" " * (MAX_RESPONSE_BYTES + 1)
+    with pytest.raises(InvalidDirectorResponse):
+        build_director_planner(model_settings(url))(planning_request(), "revision")
+
+
+@pytest.mark.parametrize("status, error", [(307, DirectorProviderUnavailable), (503, DirectorProviderUnavailable), (200, InvalidDirectorResponse)])
+def test_errors_and_opt_in_fallback(model_endpoint, status, error):
+    url, requests, reply = model_endpoint
+    reply["status"] = status
+    reply["headers"] = {"Location": "/redirected"}
+    with pytest.raises(error):
+        build_director_planner(model_settings(url))(planning_request(), "revision")
+    fallback = build_director_planner(model_settings(url, director_provider_fallback=True))
+    assert fallback(planning_request(), "revision").source == "deterministic"
+    assert [request[0] for request in requests] == ["/chat/completions", "/chat/completions"]
+
+
+@pytest.mark.parametrize("url", ["http://example.com/api", "https://user@example.com/api", "https://example.com/api?key=secret"])
+def test_director_endpoint_rejects_unsafe_configuration(url):
+    with pytest.raises(ValidationError, match="HTTPS director provider"):
+        model_settings(url)

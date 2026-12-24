@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-24 - Director provider integration (V021-03)
+
+Full Windows backend regression passed 146 tests in 60.53 seconds with one warning from the existing SQLite rollback regression. The 14 new cases cover deterministic generation, a real local HTTP exchange with synthetic output, scope and revision privacy, strict output validation, response bounds, redirect rejection, endpoint configuration, and opt-in fallback. Live-model verification remains deferred. The adapter is a backend service for the upcoming Director workflow.
+
 ### 2026-12-24 - Director planning contracts (V021-02)
 
 Full backend suite on Windows with Python 3.13 passed 132 tests, including 20 new contract cases, with one SQLAlchemy warning from the existing rollback test. Contract coverage verifies destination and draft matching, ordered shot content, validation bounds, provider-field restrictions, and approved-apply payload validation. Runtime provider calls, destination revision enforcement, retry behavior, and native UI verification belong to later tasks.

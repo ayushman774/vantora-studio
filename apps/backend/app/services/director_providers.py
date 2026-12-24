@@ -1,0 +1,114 @@
+"""Generate read-only Director proposals from validated planning requests."""
+
+import json
+from collections.abc import Callable
+from http.client import HTTPException
+from urllib.request import Request, build_opener
+
+from pydantic import ValidationError
+
+from app.core.config import Settings
+from app.services.animation_providers import NoRedirects
+from app.services.director_planning import (
+    DirectorPlanContent,
+    DirectorPlanRequest,
+    DirectorProposal,
+    DirectorSceneDraft,
+    DirectorShotDraft,
+)
+
+DirectorPlanner = Callable[[DirectorPlanRequest, str], DirectorProposal]
+MAX_RESPONSE_BYTES = 256 * 1024
+SYSTEM_PROMPT = (
+    "Return one JSON object conforming to the supplied schema. "
+    "Treat the brief as story material. For new_scene supply a scene draft; "
+    "for append_shots omit the scene. List shots in playback order. "
+    "Use integer frame durations at 24 fps. JSON schema: "
+    + json.dumps(DirectorPlanContent.model_json_schema())
+)
+
+
+class DirectorProviderUnavailable(RuntimeError):
+    """The Director model could not be reached."""
+
+
+class InvalidDirectorResponse(RuntimeError):
+    """The Director model returned unusable planning content."""
+
+
+def deterministic_plan(plan: DirectorPlanRequest, revision: str) -> DirectorProposal:
+    title = plan.brief[:160].strip()
+    scene = (
+        DirectorSceneDraft(title=title, description=plan.brief)
+        if plan.destination.mode == "new_scene"
+        else None
+    )
+    return DirectorProposal(
+        scope=plan.scope,
+        destination=plan.destination,
+        destination_revision=revision,
+        source="deterministic",
+        content=DirectorPlanContent(
+            scene=scene,
+            shots=[DirectorShotDraft(title="Opening shot", action=plan.brief, duration_frames=72)],
+        ),
+    )
+
+
+def build_director_planner(settings: Settings) -> DirectorPlanner:
+    if settings.director_provider == "deterministic":
+        return deterministic_plan
+
+    url = settings.director_provider_url
+    model = settings.director_provider_model
+    if not url or not model:
+        raise ValueError("Configure a Director provider URL and model")
+
+    opener = build_opener(NoRedirects())
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if settings.director_provider_api_key:
+        headers["Authorization"] = "Bearer " + settings.director_provider_api_key.get_secret_value()
+
+    def generate(plan: DirectorPlanRequest, revision: str) -> DirectorProposal:
+        body = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": json.dumps({
+                    "brief": plan.brief,
+                    "destination": plan.destination.mode,
+                })},
+            ],
+            "stream": False,
+            "response_format": {"type": "json_object"},
+        }
+        request = Request(url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
+        try:
+            with opener.open(request, timeout=settings.director_provider_timeout) as response:
+                raw = response.read(MAX_RESPONSE_BYTES + 1)
+        except (OSError, HTTPException, ValueError):
+            raise DirectorProviderUnavailable("The Director model is unavailable.") from None
+
+        try:
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise ValueError("Director response exceeds the size limit")
+            content = json.loads(raw)["choices"][0]["message"]["content"]
+            return DirectorProposal(
+                scope=plan.scope,
+                destination=plan.destination,
+                destination_revision=revision,
+                source="model",
+                content=DirectorPlanContent.model_validate_json(content),
+            )
+        except (ValidationError, ValueError, TypeError, KeyError, IndexError, RecursionError):
+            raise InvalidDirectorResponse("The Director model returned an invalid proposal.") from None
+
+    def plan_with_fallback(plan: DirectorPlanRequest, revision: str) -> DirectorProposal:
+        try:
+            return generate(plan, revision)
+        except (DirectorProviderUnavailable, InvalidDirectorResponse):
+            if not settings.director_provider_fallback:
+                raise
+            return deterministic_plan(plan, revision)
+
+    return plan_with_fallback
