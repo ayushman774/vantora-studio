@@ -44,6 +44,6 @@ export default function DraggableLayerPreview({imageUrl,draft,points,frame,busy,
   {draft.visible?<img src={imageUrl} alt="Drag selected artwork to position at current frame" draggable={false}
    onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={cancel}
    style={{transform:`translate(${x/PREVIEW_SCALE}px,${y/PREVIEW_SCALE}px) rotate(${motion.rotation}deg) scale(${motion.scale})`,opacity:motion.opacity,touchAction:"none",cursor:busy?"wait":"grab"}}/>:<span>Layer hidden</span>}
-  <div className="vl-preview-caption">Frame {frame} · X {x} · Y {y}{busy?" · Saving…":""}</div>
+  <div className="vl-preview-caption">Frame {frame} · X {Number(x.toFixed(2))} · Y {Number(y.toFixed(2))}{busy?" · Saving…":""}</div>
  </div>;
 }

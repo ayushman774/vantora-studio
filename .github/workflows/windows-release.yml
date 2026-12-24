@@ -1,0 +1,197 @@
+name: Windows installer smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/desktop/**'
+      - 'apps/backend/**'
+      - 'scripts/qa/**'
+      - '.github/workflows/windows-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installer:
+    # Use an ephemeral standard Windows x64 runner. No developer data is used.
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Check native toolchain
+        run: |
+          rustup show
+          rustc --version
+          cargo --version
+      - name: Install locked desktop dependencies
+        run: npm ci
+      - name: Test desktop API contracts
+        run: npm run test:unit
+      - name: Build Windows x64 NSIS installer
+        run: npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Verify clean installation on disposable runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = @(Get-ChildItem -LiteralPath 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis' -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) {
+            throw "Expected exactly one NSIS setup executable; found $($installers.Count)."
+          }
+          $installer = $installers[0]
+          Write-Host "Installer: $($installer.Name)"
+          Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256 | Format-List
+          $installDir = Join-Path $env:RUNNER_TEMP 'vantora-clean-install'
+          if (Test-Path -LiteralPath $installDir) {
+            throw 'The disposable installation target already exists.'
+          }
+          # NSIS requires /D= as the final argument; /S requests silent installation.
+          $process = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Installer returned exit code $($process.ExitCode)."
+          }
+          $exe = Join-Path $installDir 'vantora-studio.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw 'Installed desktop executable is missing.'
+          }
+          Get-FileHash -LiteralPath $exe -Algorithm SHA256 | Format-List
+          Write-Host 'PASS: exact build installed in the fresh runner target; desktop executable present.'
+          Write-Host 'Native interactive editor behavior remains a separate acceptance check.'
+
+  windows-upgrade:
+    name: Upgrade from v0.19 with existing project data
+    runs-on: windows-2025
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          # The known v0.19 baseline. A milestone code upgrade can share a bundle version.
+          ref: d90a3ed254ca614da600c28e1bafba4abe812115
+          path: upgrade-baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            upgrade-baseline/apps/desktop/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build baseline installer
+        working-directory: upgrade-baseline/apps/desktop
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed: $LASTEXITCODE" }
+          npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Install baseline desktop in a disposable directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installDir = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-install'
+          if (Test-Path -LiteralPath $installDir) { throw 'Expected fresh upgrade target.' }
+          $installers = @(Get-ChildItem -LiteralPath 'upgrade-baseline/apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis' -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected one baseline installer.' }
+          Get-FileHash -LiteralPath $installers[0].FullName -Algorithm SHA256 | Format-List
+          $process = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Baseline installation failed: $($process.ExitCode)" }
+          $oldHash = (Get-FileHash -LiteralPath (Join-Path $installDir 'vantora-studio.exe') -Algorithm SHA256).Hash
+          $oldHash | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'vantora-baseline-hash.txt')
+          Write-Host "Baseline installed executable SHA256: $oldHash"
+      - name: Seed actual v0.19 backend project and artwork
+        working-directory: upgrade-baseline/apps/backend
+        shell: pwsh
+        run: |
+          python -m pip install -e ".[dev]"
+          if ($LASTEXITCODE -ne 0) { throw "Backend dependency installation failed: $LASTEXITCODE" }
+          python "$env:GITHUB_WORKSPACE/scripts/qa/upgrade_data.py" seed --data-root "$env:RUNNER_TEMP/vantora-upgrade-fixture" --manifest "$env:RUNNER_TEMP/vantora-upgrade-manifest.json"
+      - name: Build current candidate installer
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed: $LASTEXITCODE" }
+          npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Replace the baseline installation with the candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installDir = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-install'
+          $exe = Join-Path $installDir 'vantora-studio.exe'
+          $oldHash = (Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'vantora-baseline-hash.txt')).Trim()
+          if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $oldHash) { throw 'Baseline installation changed unexpectedly.' }
+          $installers = @(Get-ChildItem -LiteralPath 'apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis' -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected one candidate installer.' }
+          Get-FileHash -LiteralPath $installers[0].FullName -Algorithm SHA256 | Format-List
+          $process = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Upgrade failed: $($process.ExitCode)" }
+          $newHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          if ($newHash -eq $oldHash) { throw 'Installed desktop executable was not replaced.' }
+          Write-Host "Candidate installed executable SHA256: $newHash"
+      - name: Validate candidate backend against the original project
+        working-directory: apps/backend
+        shell: pwsh
+        run: |
+          python -m pip install -e ".[dev]"
+          if ($LASTEXITCODE -ne 0) { throw "Backend dependency installation failed: $LASTEXITCODE" }
+          python "$env:GITHUB_WORKSPACE/scripts/qa/upgrade_data.py" verify --data-root "$env:RUNNER_TEMP/vantora-upgrade-fixture" --manifest "$env:RUNNER_TEMP/vantora-upgrade-manifest.json"
+          if ($LASTEXITCODE -ne 0) { throw "Project compatibility check failed: $LASTEXITCODE" }
+          Write-Host 'PASS: baseline installer was replaced and existing fixture data is readable unchanged. Native interactive launch remains separate.'
+
+      - name: Exercise installed candidate Windows editor against isolated migrated project (UI Automation)
+        working-directory: apps/backend
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install pywinauto==0.6.9
+          if ($LASTEXITCODE -ne 0) { throw "Windows UI Automation dependency installation failed: $LASTEXITCODE" }
+          $source = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-fixture'
+          $fixture = Join-Path $env:RUNNER_TEMP 'vantora-native-fixture'
+          if (Test-Path -LiteralPath $fixture) { throw 'Expected fresh native data directory.' }
+          Copy-Item -LiteralPath $source -Destination $fixture -Recurse
+          $exe = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-install/vantora-studio.exe'
+          $manifest = Join-Path $env:RUNNER_TEMP 'vantora-upgrade-manifest.json'
+          $evidence = Join-Path $env:RUNNER_TEMP 'vantora-native-screenshots'
+          $env:STUDIO_DATA_ROOT = $fixture
+          $backend = Start-Process -FilePath (Get-Command python).Source -ArgumentList '-m uvicorn app.main:app --host 127.0.0.1 --port 8000' -WorkingDirectory $PWD.Path -NoNewWindow -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/vantora-native-backend.log" -RedirectStandardError "$env:RUNNER_TEMP/vantora-native-backend-error.log"
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              if ($backend.HasExited) { throw 'Native test backend exited unexpectedly.' }
+              try {
+                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/v1/system/health' -TimeoutSec 2
+                if ($health.status -eq 'ready') { $ready = $true; break }
+              } catch { Start-Sleep -Milliseconds 500 }
+            }
+            if (-not $ready) { throw 'Native test backend never became ready.' }
+            python "$env:GITHUB_WORKSPACE/scripts/qa/native_uia_smoke.py" --manifest "$manifest" --screenshots "$evidence" --native-exe "$exe"
+            if ($LASTEXITCODE -ne 0) { throw "Native installed editor verification failed: $LASTEXITCODE" }
+          } finally {
+            if (-not $backend.HasExited) { Stop-Process -Id $backend.Id -ErrorAction Stop }
+            Remove-Item Env:STUDIO_DATA_ROOT -ErrorAction SilentlyContinue
+          }
+      - name: Preserve native QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vantora-windows-native-evidence
+          path: |
+            ${{ runner.temp }}/vantora-native-screenshots
+            ${{ runner.temp }}/vantora-native-backend.log
+            ${{ runner.temp }}/vantora-native-backend-error.log
+          if-no-files-found: warn
+          retention-days: 7

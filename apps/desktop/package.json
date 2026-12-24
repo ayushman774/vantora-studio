@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test:unit": "node --experimental-strip-types --test tests/animationKeyframesApi.test.mjs",
     "preview": "vite preview",
     "tauri": "tauri"
   },

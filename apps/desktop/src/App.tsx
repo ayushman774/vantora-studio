@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, Clapperboard, Film, FolderOpen, LayoutDashboard, Settings2, Sparkles, HardDrive, ChevronRight } from "lucide-react";
 import { getBackendHealth, type HealthState } from "./api";
 import Projects from "./ProjectLibrary";
@@ -14,16 +14,40 @@ const pages = [
   { name: "Settings", icon: Settings2 },
 ] as const;
 type Page = (typeof pages)[number]["name"];
+const HEALTH_CHECK_INTERVAL_MS = 5_000;
+const HEALTH_CHECK_TIMEOUT_MS = 3_000;
 
 export default function App() {
   const [page, setPage] = useState<Page>("Overview");
   const [health, setHealth] = useState<HealthState>({ status: "offline", detail: "Checking local backend…" });
-  useEffect(() => {
+  const healthRequest = useRef<AbortController | null>(null);
+  const refreshHealth = useCallback(async () => {
+    if (healthRequest.current) return;
     const controller = new AbortController();
-    getBackendHealth(controller.signal).then(setHealth).catch(() => {});
-    return () => controller.abort();
+    healthRequest.current = controller;
+    const timeout = window.setTimeout(() => {
+      setHealth({ status: "offline", detail: "Backend health check timed out" });
+      controller.abort();
+    }, HEALTH_CHECK_TIMEOUT_MS);
+    try {
+      const next = await getBackendHealth(controller.signal);
+      if (!controller.signal.aborted) setHealth(next);
+    } catch (error) {
+      if (!controller.signal.aborted) throw error;
+    } finally {
+      window.clearTimeout(timeout);
+      if (healthRequest.current === controller) healthRequest.current = null;
+    }
   }, []);
-  async function refreshHealth() { setHealth(await getBackendHealth()); }
+  useEffect(() => {
+    void refreshHealth();
+    const interval = window.setInterval(() => void refreshHealth(), HEALTH_CHECK_INTERVAL_MS);
+    return () => {
+      window.clearInterval(interval);
+      healthRequest.current?.abort();
+      healthRequest.current = null;
+    };
+  }, [refreshHealth]);
   return (
     <div className="shell">
       <aside className="sidebar">
