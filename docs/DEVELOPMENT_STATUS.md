@@ -2,16 +2,27 @@
 
 ## Current milestone
 
-v0.20 animation planning. Branch `feature/ai-animation-planning-v020`. Release candidate product revision `41b72fe` (subsequent verification-only changes do not alter desktop/backend product code); v0.19 baseline `d90a3ed`. [Draft PR #21](https://github.com/ayushman774/vantora-studio/pull/21) targets `main`.
+v0.21 Director Agent. Branch `feature/director-agent-v021` starts from the v0.20 merge commit `0119fbb3c8efbc00c1c225cc8b22979c496d4968`.
+
+| Task | Status | Evidence or remaining work |
+| --- | --- | --- |
+| V021-01 Director architecture and responsibility boundaries | COMPLETE | [Architecture](ARCHITECTURE.md#director-agent-boundaries) defines episode scope, review, provider boundaries, and atomic application. |
+| V021-02 Structured scene and shot planning schemas | NEXT | Define validated request, proposal, and approved-apply contracts before provider integration. |
+
+## v0.20 release record
+
+[PR #21](https://github.com/ayushman774/vantora-studio/pull/21) merged into `main` at `0119fbb3c8efbc00c1c225cc8b22979c496d4968`. The owner approved release with the verified deterministic planner as default and deferred optional live-model verification. Live-provider output remains unverified.
+
+v0.20 animation planning. Branch `feature/ai-animation-planning-v020`. Release candidate product revision `41b72fe` (subsequent verification-only changes do not alter desktop/backend product code); v0.19 baseline `d90a3ed`. [PR #21](https://github.com/ayushman774/vantora-studio/pull/21) merged into `main`.
 
 | Task | Status | Evidence or remaining work |
 | --- | --- | --- |
 | V020-01 Repository audit | VERIFIED | Clean source checkout at audit start. Reviewed 17 changed files by scope, current tests, roadmap handover, and both green PR checks. Created persistent release and QA records. |
-| V020-02 Planner verification | LIVE_PROVIDER_BLOCKED | Offline deterministic planner, protocol fixtures, validation, timing, scope, timeout and fallback passed. An authorized live endpoint and model have not been configured. Release requires the owner's decision on deferring this optional verification. |
+| V020-02 Planner verification | LIVE_PROVIDER_DEFERRED | Offline deterministic planner, protocol fixtures, validation, timing, scope, timeout and fallback passed. An authorized live endpoint and model have not been configured. The owner approved deferring optional live verification. |
 | V020-03 Preview and execution | VERIFIED | Latest native app passed draft edit, playback, pause, resume, replay, scrubbing, conflict cancellation, confirmed apply, Undo and Redo. API readbacks verified saved state. The backend regression suite covered concurrent apply and atomic rollback. |
 | V020-04 Full regression | VERIFIED | All 112 backend tests (no skips), four desktop contracts, production TypeScript/Vite, real Chromium editor and history workflow, and final native installed frame/layer edit, planner preview, confirmation, history and restart passed at verification head `edf9491`. Prior media and unchanged workflows retain their recorded evidence. |
 | V020-05 Windows release | VERIFIED | Current x64 NSIS candidate at `edf9491` installed cleanly and replaced pinned v0.19 on hosted Windows. All 18 API readbacks, 16 tables and three media files preserved; actual installed app launched, edited, restarted and resized from 1044×788 to 918×682. The backend starts separately. |
-| V020-06 Completion | APPROVAL_PENDING | All five CI jobs and final installed-candidate smoke passed at `edf9491`. Await explicit live-model release decision and merge approval; verify status for final PR head before merging. |
+| V020-06 Completion | MERGED | Final PR head `3fdc5a3` passed all five CI jobs. The owner approved merging and deferring optional live verification. |
 
 ### December 22 — Legacy frame editor regression follow-up
 
@@ -59,10 +70,9 @@ The native preview scrub used Microsoft's supported UIA RangeValue action and ve
 
 The proposal generator is read-only. Apply and history use scoped, atomic range writes. The offline planner is the default; the optional provider remains backend-configured. There is no planner database migration.
 
-## Remaining release gates
+## v0.20 follow-up
 
-1. Live-provider verification or the owner's explicit approval to release the verified deterministic default with optional live-model validation deferred. Configuration is documented in [AI provider architecture](AI_PROVIDER_ARCHITECTURE.md).
-2. Verify final PR head checks and obtain explicit merge approval. Record the final merge commit and baseline. Begin v0.21 only after the merge succeeds.
-3. Record the exact-installed-build physical mouse/arrow-key scrub as a separate manual check if required; native accessibility scrub and browser interaction passed. Do not claim it was exercised here.
+- Optional live-provider verification remains deferred. Configuration is documented in [AI provider architecture](AI_PROVIDER_ARCHITECTURE.md).
+- Physical mouse and arrow-key scrubbing was unverified on the exact installed build. Native accessibility scrubbing and browser interaction passed.
 
 See the [QA matrix](qa/TEST_MATRIX.md), [test results](qa/TEST_RESULTS.md), and [release checklist](RELEASE_CHECKLIST.md).

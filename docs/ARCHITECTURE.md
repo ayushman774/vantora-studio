@@ -5,3 +5,13 @@ The Windows desktop is a Tauri shell hosting React and Vite. It connects to the 
 Storyboard planning reads a selected layer's saved state and returns a proposal. Frontend review and playback use local draft state and the desktop interpolation helper. A separate apply endpoint checks ownership and expected keyframes under a SQLite write reservation. The selected range is committed atomically. Undo and redo use the same range operation.
 
 The renderer composites registered visual assets and interpolated keyframes and runs FFmpeg for MP4 export. See [API compatibility](API_COMPATIBILITY.md) and [Provider architecture](AI_PROVIDER_ARCHITECTURE.md).
+
+## Director Agent boundaries
+
+The v0.21 Director turns a story or scene brief into an ordered shot proposal for an existing project, season, and episode. The user chooses whether to propose a new scene or append shots to an existing scene. The proposal can recommend framing, camera movement, duration in frames, character placement and action, and dialogue and emotion. It carries planning information for review. Animation keyframes, generated media, and final editing remain the responsibility of the existing workflows.
+
+FastAPI resolves the project hierarchy and reads the relevant production context. A Director service calls the configured provider through an adapter and validates its result against a structured scene and shot schema. The provider receives the instructions and relevant context selected by the backend. Project ownership, database IDs, persistence choices, and production approval stay with the application. The desktop presents a draft with its source and validates edits again on the server before save. Generating, editing, or rejecting a proposal leaves production records unchanged.
+
+Applying a reviewed plan is a separate, explicitly approved operation. The backend rechecks scope and destination under the SQLite write transaction, allocates scene or shot numbers within the selected parent, and commits all approved additions together. A stale destination snapshot or numbering conflict returns a conflict so the user can refresh and review. Repeating the same approved request must not create duplicates. Existing scenes, shots, storyboard frames, and their media or animation remain intact. The integration should reuse the existing scene and shot validation and persistence behavior and keep their API routes and response fields stable.
+
+The next step is to define structured request, draft, and approved-apply schemas. Automated coverage should prove project isolation, provider output validation, read-only generation, and conflict-safe application before the Director workspace is exposed.
