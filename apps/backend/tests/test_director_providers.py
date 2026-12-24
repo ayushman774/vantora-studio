@@ -61,6 +61,11 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
         "duration_frames": 96,
         "framing": "Wide shot from the doorway",
         "camera_movement": "Slow push-in toward the arriving subject",
+    }, {
+        "title": "Reaction",
+        "duration_frames": 24,
+        "framing": "Close-up",
+        "camera_movement": "Locked-off camera",
     }]})
     request = planning_request()
     planner = build_director_planner(model_settings(url, director_provider_api_key="fixture-token"))
@@ -71,7 +76,7 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
     assert proposal.destination == request.destination
     assert proposal.destination_revision == "private-revision"
     shot = proposal.content.shots[0]
-    assert shot.duration_frames == 96
+    assert [shot.duration_frames for shot in proposal.content.shots] == [96, 24]
     assert shot.framing == "Wide shot from the doorway"
     assert shot.camera_movement == "Slow push-in toward the arriving subject"
     path, authorization, body = requests[0]
@@ -156,3 +161,21 @@ def test_incomplete_model_camera_direction_obeys_fallback_setting(model_endpoint
     assert fallback.source == "deterministic"
     assert fallback.content.shots[0].framing == "Close-up"
     assert fallback.content.shots[0].camera_movement == "Slow push-in"
+
+@pytest.mark.parametrize(("brief", "frames"), [
+    ("A quiet arrival", 72),
+    ("A quick cut to the doorway", 24),
+    ("A lingering shot by the window", 120),
+    ("A quick cut. Hold for 1.5 seconds.", 36),
+    ("Shot duration: 25 frames", 25),
+    ("Hold the shot for 0.0625 seconds", 2),
+    ("Hold for 0.01 seconds", 1),
+    ("Hold for 0 frames. Shot duration: 18 frames.", 18),
+    ("Hold for 200000 frames", 100000),
+    ("Hold for -2 seconds", 72),
+    ("Three seconds later, the door closes", 72),
+])
+def test_local_draft_recommends_duration(brief, frames):
+    planner = build_director_planner(Settings(director_provider="deterministic"))
+    proposal = planner(planning_request(brief=brief), "revision")
+    assert proposal.content.shots[0].duration_frames == frames

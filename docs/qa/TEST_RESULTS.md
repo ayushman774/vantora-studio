@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-24 - Director shot duration and pacing (V021-05)
+
+The Windows backend regression passed 163 tests in 69.75 seconds with one existing SQLAlchemy rollback-test warning. The final provider module passed all 31 tests, including 11 new timing cases. Coverage includes explicit frames and seconds, rounding, minimum and maximum bounds, timing precedence, quick and lingering cues, and ordered model durations via the local HTTP fixture. Live-model verification remains deferred, and native UI verification awaits the Director workspace.
+
 ### 2026-12-24 - Director camera recommendations (V021-04)
 
 Windows backend regression passed 152 tests in 64.93 seconds with one existing SQLAlchemy rollback-test warning. The final provider test module passed all 20 cases, including six new cases for phrase handling and incomplete model directions. The local HTTP fixture confirmed model directions survive validation and that incomplete output uses deterministic directions only when fallback is enabled. Live-model and native UI verification remain pending.

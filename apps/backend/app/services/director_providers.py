@@ -8,6 +8,7 @@ from urllib.request import Request, build_opener
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.services.animation_interpolation import FPS
 from app.services.animation_providers import NoRedirects
 from app.services.director_camera import recommend_camera
 from app.services.director_planning import (
@@ -17,6 +18,7 @@ from app.services.director_planning import (
     DirectorSceneDraft,
     DirectorShotDraft,
 )
+from app.services.director_timing import recommend_duration_frames
 
 DirectorPlanner = Callable[[DirectorPlanRequest, str], DirectorProposal]
 MAX_RESPONSE_BYTES = 256 * 1024
@@ -27,7 +29,9 @@ SYSTEM_PROMPT = (
     "For each shot, give specific framing and camera movement suited to the action. "
     "Name the shot size or composition. For movement describe direction or subject, "
     "or explicitly recommend a locked-off camera. Honor explicit camera cues in the brief. "
-    "Use integer frame durations at 24 fps. JSON schema: "
+    f"Recommend an integer duration_frames for each shot at {FPS} fps. "
+    "Honor explicit shot timing. Use shorter durations for quick cuts and longer durations "
+    "for deliberate holds. Vary durations across shots when the action calls for it. JSON schema: "
     + json.dumps(DirectorPlanContent.model_json_schema())
 )
 
@@ -62,7 +66,7 @@ def deterministic_plan(plan: DirectorPlanRequest, revision: str) -> DirectorProp
                     action=plan.brief,
                     framing=framing,
                     camera_movement=movement,
-                    duration_frames=72,
+                    duration_frames=recommend_duration_frames(plan.brief),
                 )
             ],
         ),

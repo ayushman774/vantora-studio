@@ -5,6 +5,9 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
+MAX_SHOT_FRAMES = 100000
+
+
 Identifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 Description = Annotated[str, StringConstraints(max_length=10000)]
@@ -57,7 +60,7 @@ class DirectorShotDraft(DirectorContract):
     action: Description = ""
     dialogue: Description = ""
     emotion: Direction = ""
-    duration_frames: int = Field(ge=1, le=100000)
+    duration_frames: int = Field(ge=1, le=MAX_SHOT_FRAMES)
 
 
 class DirectorPlanContent(DirectorContract):

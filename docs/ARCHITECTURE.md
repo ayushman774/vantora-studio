@@ -18,4 +18,6 @@ Director contracts keep provider output in the scene and shot content model. The
 
 Each proposed shot can carry editable framing and camera movement. The local planner uses recognizable direction such as close-up, tracking shot, and slow push-in. Without a recognized cue, it uses a wide establishing shot for a new scene or a medium shot when appending, with a locked-off camera. The model adapter requires both recommendations for each generated shot. This direction stays in the proposal for review.
 
+Director timing uses the existing 24 fps timebase. Local drafts recognize timing instructions such as `Shot duration: 48 frames` and `Hold for 1.5 seconds`. Explicit timing takes precedence over pacing cues. The local planner recommends 24 frames for a quick cut, 120 for a lingering shot, and 72 when it finds no timing or pacing cue. Proposals remain editable within the existing shot frame limits.
+
 Service-level coverage will verify project isolation, read-only generation, revision checks, and atomic application before the workspace is exposed.
