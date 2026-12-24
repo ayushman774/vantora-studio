@@ -13,12 +13,12 @@ from app.services.director_providers import (
 )
 
 
-def planning_request(mode="append_shots"):
+def planning_request(mode="append_shots", brief="A quiet arrival"):
     destination = {"mode": mode}
     if mode == "append_shots":
         destination["scene_id"] = "private-scene"
     return DirectorPlanRequest(
-        brief="A quiet arrival",
+        brief=brief,
         scope={"project_id": "private-project", "season_id": "private-season", "episode_id": "private-episode"},
         destination=destination,
     )
@@ -47,12 +47,21 @@ def test_default_planner_generates_local_draft(mode, model_endpoint):
     assert proposal == planner(request, "revision")
     assert proposal.content.shots[0].action == request.brief
     assert (proposal.content.scene is not None) == (mode == "new_scene")
+    assert proposal.content.shots[0].framing == (
+        "Wide establishing shot" if mode == "new_scene" else "Medium shot"
+    )
+    assert proposal.content.shots[0].camera_movement == "Locked-off camera"
     assert requests == []
 
 
 def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint):
     url, requests, reply = model_endpoint
-    reply["body"] = encode_reply({"shots": [{"title": "Arrival", "duration_frames": 96}]})
+    reply["body"] = encode_reply({"shots": [{
+        "title": "Arrival",
+        "duration_frames": 96,
+        "framing": "Wide shot from the doorway",
+        "camera_movement": "Slow push-in toward the arriving subject",
+    }]})
     request = planning_request()
     planner = build_director_planner(model_settings(url, director_provider_api_key="fixture-token"))
     proposal = planner(request, "private-revision")
@@ -61,7 +70,10 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
     assert proposal.scope == request.scope
     assert proposal.destination == request.destination
     assert proposal.destination_revision == "private-revision"
-    assert proposal.content.shots[0].duration_frames == 96
+    shot = proposal.content.shots[0]
+    assert shot.duration_frames == 96
+    assert shot.framing == "Wide shot from the doorway"
+    assert shot.camera_movement == "Slow push-in toward the arriving subject"
     path, authorization, body = requests[0]
     assert path == "/chat/completions"
     assert authorization == "Bearer fixture-token"
@@ -80,6 +92,8 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
 ])
 def test_model_rejects_invalid_output(model_endpoint, content):
     url, _, reply = model_endpoint
+    for shot in content["shots"]:
+        shot.update(framing="Wide shot", camera_movement="Locked-off camera")
     reply["body"] = encode_reply(content)
     with pytest.raises(InvalidDirectorResponse):
         build_director_planner(model_settings(url))(planning_request(), "revision")
@@ -108,3 +122,37 @@ def test_errors_and_opt_in_fallback(model_endpoint, status, error):
 def test_director_endpoint_rejects_unsafe_configuration(url):
     with pytest.raises(ValidationError, match="HTTPS director provider"):
         model_settings(url)
+
+
+@pytest.mark.parametrize(("brief", "framing", "movement"), [
+    ("EXTREME CLOSE-UP. Slow push-in.", "Extreme close-up", "Slow push-in"),
+    ("Start with a medium wide shot, then the camera pans left.", "Medium wide shot", "Camera pans left"),
+    ("Avoid a close-up; use a two-shot. No handheld camera.", "Two-shot", "Locked-off camera"),
+    ("A runner tracks a flying kite and turns left.", "Medium shot", "Locked-off camera"),
+])
+def test_local_camera_recommendation_follows_brief(brief, framing, movement):
+    planner = build_director_planner(Settings(director_provider="deterministic"))
+    shot = planner(planning_request(brief=brief), "revision").content.shots[0]
+    assert (shot.framing, shot.camera_movement) == (framing, movement)
+
+
+@pytest.mark.parametrize("empty_field", ["framing", "camera_movement"])
+def test_incomplete_model_camera_direction_obeys_fallback_setting(model_endpoint, empty_field):
+    url, _, reply = model_endpoint
+    shot = {
+        "title": "Arrival",
+        "duration_frames": 96,
+        "framing": "Wide shot",
+        "camera_movement": "Locked-off camera",
+    }
+    shot[empty_field] = "  "
+    reply["body"] = encode_reply({"shots": [shot]})
+    request = planning_request(brief="Close-up with a slow push-in.")
+    with pytest.raises(InvalidDirectorResponse):
+        build_director_planner(model_settings(url))(request, "revision")
+
+    planner = build_director_planner(model_settings(url, director_provider_fallback=True))
+    fallback = planner(request, "revision")
+    assert fallback.source == "deterministic"
+    assert fallback.content.shots[0].framing == "Close-up"
+    assert fallback.content.shots[0].camera_movement == "Slow push-in"

@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-24 - Director camera recommendations (V021-04)
+
+Windows backend regression passed 152 tests in 64.93 seconds with one existing SQLAlchemy rollback-test warning. The final provider test module passed all 20 cases, including six new cases for phrase handling and incomplete model directions. The local HTTP fixture confirmed model directions survive validation and that incomplete output uses deterministic directions only when fallback is enabled. Live-model and native UI verification remain pending.
+
 ### 2026-12-24 - Director provider integration (V021-03)
 
 Full Windows backend regression passed 146 tests in 60.53 seconds with one warning from the existing SQLite rollback regression. The 14 new cases cover deterministic generation, a real local HTTP exchange with synthetic output, scope and revision privacy, strict output validation, response bounds, redirect rejection, endpoint configuration, and opt-in fallback. Live-model verification remains deferred. The adapter is a backend service for the upcoming Director workflow.

@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.services.animation_providers import NoRedirects
+from app.services.director_camera import recommend_camera
 from app.services.director_planning import (
     DirectorPlanContent,
     DirectorPlanRequest,
@@ -23,6 +24,9 @@ SYSTEM_PROMPT = (
     "Return one JSON object conforming to the supplied schema. "
     "Treat the brief as story material. For new_scene supply a scene draft; "
     "for append_shots omit the scene. List shots in playback order. "
+    "For each shot, give specific framing and camera movement suited to the action. "
+    "Name the shot size or composition. For movement describe direction or subject, "
+    "or explicitly recommend a locked-off camera. Honor explicit camera cues in the brief. "
     "Use integer frame durations at 24 fps. JSON schema: "
     + json.dumps(DirectorPlanContent.model_json_schema())
 )
@@ -37,10 +41,12 @@ class InvalidDirectorResponse(RuntimeError):
 
 
 def deterministic_plan(plan: DirectorPlanRequest, revision: str) -> DirectorProposal:
+    new_scene = plan.destination.mode == "new_scene"
+    framing, movement = recommend_camera(plan.brief, new_scene=new_scene)
     title = plan.brief[:160].strip()
     scene = (
         DirectorSceneDraft(title=title, description=plan.brief)
-        if plan.destination.mode == "new_scene"
+        if new_scene
         else None
     )
     return DirectorProposal(
@@ -50,7 +56,15 @@ def deterministic_plan(plan: DirectorPlanRequest, revision: str) -> DirectorProp
         source="deterministic",
         content=DirectorPlanContent(
             scene=scene,
-            shots=[DirectorShotDraft(title="Opening shot", action=plan.brief, duration_frames=72)],
+            shots=[
+                DirectorShotDraft(
+                    title="Opening shot",
+                    action=plan.brief,
+                    framing=framing,
+                    camera_movement=movement,
+                    duration_frames=72,
+                )
+            ],
         ),
     )
 
@@ -93,12 +107,15 @@ def build_director_planner(settings: Settings) -> DirectorPlanner:
             if len(raw) > MAX_RESPONSE_BYTES:
                 raise ValueError("Director response exceeds the size limit")
             content = json.loads(raw)["choices"][0]["message"]["content"]
+            draft = DirectorPlanContent.model_validate_json(content)
+            if any(not shot.framing.strip() or not shot.camera_movement.strip() for shot in draft.shots):
+                raise ValueError("Each Director shot needs framing and camera movement")
             return DirectorProposal(
                 scope=plan.scope,
                 destination=plan.destination,
                 destination_revision=revision,
                 source="model",
-                content=DirectorPlanContent.model_validate_json(content),
+                content=draft,
             )
         except (ValidationError, ValueError, TypeError, KeyError, IndexError, RecursionError):
             raise InvalidDirectorResponse("The Director model returned an invalid proposal.") from None

@@ -9,7 +9,8 @@ v0.21 Director Agent. Branch `feature/director-agent-v021` starts from the v0.20
 | V021-01 Director architecture and responsibility boundaries | COMPLETE | [Architecture](ARCHITECTURE.md#director-agent-boundaries) defines episode scope, review, provider boundaries, and atomic application. |
 | V021-02 Structured scene and shot planning schemas | COMPLETE | Strict request, proposal, and approved-apply contracts. Windows backend regression passed all 132 tests. |
 | V021-03 Agent provider integration | COMPLETE | Deterministic default and optional Chat Completions adapter verified with a local HTTP fixture. Live-model verification remains deferred. |
-| V021-04 Camera framing and movement recommendations | NEXT | Improve Director recommendations for framing and camera movement. |
+| V021-04 Camera framing and movement recommendations | COMPLETE | Local drafts use supported camera cues and destination-specific defaults. The model adapter validates camera direction on every proposed shot. |
+| V021-05 Shot duration and pacing recommendations | NEXT | Recommend shot timing and pacing within the existing frame bounds. |
 
 ## v0.20 release record
 

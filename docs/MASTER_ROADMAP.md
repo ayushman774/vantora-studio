@@ -111,7 +111,7 @@ Tasks:
 - V021-01: Director Agent architecture and responsibility boundaries.
 - V021-02: Structured scene and shot planning schemas (complete).
 - V021-03: Agent provider integration (complete, fixture-backed).
-- V021-04: Camera framing and movement recommendations.
+- V021-04: Camera framing and movement recommendations (complete).
 - V021-05: Shot duration and pacing recommendations.
 - V021-06: Character placement and action instructions.
 - V021-07: Dialogue and emotional direction.
