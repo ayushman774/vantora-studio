@@ -6,12 +6,13 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 
 MAX_SHOT_FRAMES = 100000
+MAX_DIRECTION_LENGTH = 5000
 
 
 Identifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 Description = Annotated[str, StringConstraints(max_length=10000)]
-Direction = Annotated[str, StringConstraints(max_length=5000)]
+Direction = Annotated[str, StringConstraints(max_length=MAX_DIRECTION_LENGTH)]
 
 
 class DirectorContract(BaseModel):

@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-24 - Director character placement and action (V021-06)
+
+The full Windows backend regression passed 168 tests in 66.14 seconds with one existing SQLAlchemy rollback-test warning. Five new cases cover labeled local staging and action, note order, placement bounds, and rejection or fallback when model action is blank. The local HTTP fixture verifies both staged character action and a static, character-free shot. Live-model verification remains deferred. Native verification awaits the Director workspace.
+
 ### 2026-12-24 - Director shot duration and pacing (V021-05)
 
 The Windows backend regression passed 163 tests in 69.75 seconds with one existing SQLAlchemy rollback-test warning. The final provider module passed all 31 tests, including 11 new timing cases. Coverage includes explicit frames and seconds, rounding, minimum and maximum bounds, timing precedence, quick and lingering cues, and ordered model durations via the local HTTP fixture. Live-model verification remains deferred, and native UI verification awaits the Director workspace.

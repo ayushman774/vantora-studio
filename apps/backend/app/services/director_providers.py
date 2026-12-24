@@ -18,6 +18,7 @@ from app.services.director_planning import (
     DirectorSceneDraft,
     DirectorShotDraft,
 )
+from app.services.director_staging import recommend_staging
 from app.services.director_timing import recommend_duration_frames
 
 DirectorPlanner = Callable[[DirectorPlanRequest, str], DirectorProposal]
@@ -31,7 +32,11 @@ SYSTEM_PROMPT = (
     "or explicitly recommend a locked-off camera. Honor explicit camera cues in the brief. "
     f"Recommend an integer duration_frames for each shot at {FPS} fps. "
     "Honor explicit shot timing. Use shorter durations for quick cuts and longer durations "
-    "for deliberate holds. Vary durations across shots when the action calls for it. JSON schema: "
+    "for deliberate holds. Vary durations across shots when the action calls for it. "
+    "For each shot describe visible action in beat order. Use character_placement for screen position, "
+    "depth, entrances, or exits when relevant. Preserve named characters and explicit blocking. "
+    "For character-free shots leave character_placement empty and describe what the viewer sees "
+    "even if the image is static. JSON schema: "
     + json.dumps(DirectorPlanContent.model_json_schema())
 )
 
@@ -47,6 +52,7 @@ class InvalidDirectorResponse(RuntimeError):
 def deterministic_plan(plan: DirectorPlanRequest, revision: str) -> DirectorProposal:
     new_scene = plan.destination.mode == "new_scene"
     framing, movement = recommend_camera(plan.brief, new_scene=new_scene)
+    placement, action = recommend_staging(plan.brief)
     title = plan.brief[:160].strip()
     scene = (
         DirectorSceneDraft(title=title, description=plan.brief)
@@ -63,7 +69,8 @@ def deterministic_plan(plan: DirectorPlanRequest, revision: str) -> DirectorProp
             shots=[
                 DirectorShotDraft(
                     title="Opening shot",
-                    action=plan.brief,
+                    action=action,
+                    character_placement=placement,
                     framing=framing,
                     camera_movement=movement,
                     duration_frames=recommend_duration_frames(plan.brief),
@@ -114,6 +121,8 @@ def build_director_planner(settings: Settings) -> DirectorPlanner:
             draft = DirectorPlanContent.model_validate_json(content)
             if any(not shot.framing.strip() or not shot.camera_movement.strip() for shot in draft.shots):
                 raise ValueError("Each Director shot needs framing and camera movement")
+            if any(not shot.action.strip() for shot in draft.shots):
+                raise ValueError("Each Director shot needs a visible action or static beat")
             return DirectorProposal(
                 scope=plan.scope,
                 destination=plan.destination,

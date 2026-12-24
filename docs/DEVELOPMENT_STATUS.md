@@ -11,7 +11,8 @@ v0.21 Director Agent. Branch `feature/director-agent-v021` starts from the v0.20
 | V021-03 Agent provider integration | COMPLETE | Deterministic default and optional Chat Completions adapter verified with a local HTTP fixture. Live-model verification remains deferred. |
 | V021-04 Camera framing and movement recommendations | COMPLETE | Local drafts use supported camera cues and destination-specific defaults. The model adapter validates camera direction on every proposed shot. |
 | V021-05 Shot duration and pacing recommendations | COMPLETE | Local drafts use explicit shot timing or recognized pacing cues. Model prompts request per-shot pacing and existing frame bounds apply. |
-| V021-06 Character placement and action instructions | NEXT | Recommend character staging and action for each shot. |
+| V021-06 Character placement and action instructions | COMPLETE | Local drafts separate explicit blocking and action. Model drafts require a visible action or a static beat per shot and allow empty placement for character-free shots. |
+| V021-07 Dialogue and emotional direction | NEXT | Recommend dialogue and emotional delivery in editable shot drafts. |
 
 ## v0.20 release record
 

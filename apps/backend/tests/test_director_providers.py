@@ -61,8 +61,11 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
         "duration_frames": 96,
         "framing": "Wide shot from the doorway",
         "camera_movement": "Slow push-in toward the arriving subject",
+        "character_placement": "Mina enters from frame left.",
+        "action": "Mina stops at the threshold.",
     }, {
-        "title": "Reaction",
+        "title": "Empty hallway",
+        "action": "Hold on the empty hallway.",
         "duration_frames": 24,
         "framing": "Close-up",
         "camera_movement": "Locked-off camera",
@@ -77,6 +80,9 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
     assert proposal.destination_revision == "private-revision"
     shot = proposal.content.shots[0]
     assert [shot.duration_frames for shot in proposal.content.shots] == [96, 24]
+    assert shot.character_placement == "Mina enters from frame left."
+    assert shot.action == "Mina stops at the threshold."
+    assert proposal.content.shots[1].character_placement == ""
     assert shot.framing == "Wide shot from the doorway"
     assert shot.camera_movement == "Slow push-in toward the arriving subject"
     path, authorization, body = requests[0]
@@ -98,7 +104,7 @@ def test_model_integration_sends_only_brief_and_destination_mode(model_endpoint)
 def test_model_rejects_invalid_output(model_endpoint, content):
     url, _, reply = model_endpoint
     for shot in content["shots"]:
-        shot.update(framing="Wide shot", camera_movement="Locked-off camera")
+        shot.update(framing="Wide shot", camera_movement="Locked-off camera", action="Hold on the doorway.")
     reply["body"] = encode_reply(content)
     with pytest.raises(InvalidDirectorResponse):
         build_director_planner(model_settings(url))(planning_request(), "revision")
@@ -141,14 +147,15 @@ def test_local_camera_recommendation_follows_brief(brief, framing, movement):
     assert (shot.framing, shot.camera_movement) == (framing, movement)
 
 
-@pytest.mark.parametrize("empty_field", ["framing", "camera_movement"])
-def test_incomplete_model_camera_direction_obeys_fallback_setting(model_endpoint, empty_field):
+@pytest.mark.parametrize("empty_field", ["framing", "camera_movement", "action"])
+def test_incomplete_model_direction_obeys_fallback_setting(model_endpoint, empty_field):
     url, _, reply = model_endpoint
     shot = {
         "title": "Arrival",
         "duration_frames": 96,
         "framing": "Wide shot",
         "camera_movement": "Locked-off camera",
+        "action": "Hold on the doorway.",
     }
     shot[empty_field] = "  "
     reply["body"] = encode_reply({"shots": [shot]})
@@ -179,3 +186,36 @@ def test_local_draft_recommends_duration(brief, frames):
     planner = build_director_planner(Settings(director_provider="deterministic"))
     proposal = planner(planning_request(brief=brief), "revision")
     assert proposal.content.shots[0].duration_frames == frames
+
+
+@pytest.mark.parametrize(("brief", "placement", "action"), [
+    (
+        "Wide shot.\nBlocking: Mina enters from frame left.\nAction: Mina stops.\n"
+        "Placement: Jo waits in the background.\nAction: Jo waves.",
+        "Mina enters from frame left.\nJo waits in the background.",
+        "Mina stops.\nJo waves.",
+    ),
+    (
+        "character placement: Frame left.\r\nMina opens the door.",
+        "Frame left.",
+        "Mina opens the door.",
+    ),
+    (
+        "Blocking: Empty frame.",
+        "Empty frame.",
+        "Hold on the described staging until the next story beat.",
+    ),
+])
+def test_local_staging_separates_placement_and_action(brief, placement, action):
+    planner = build_director_planner(Settings(director_provider="deterministic"))
+    shot = planner(planning_request(brief=brief), "revision").content.shots[0]
+    assert shot.character_placement == placement
+    assert shot.action == action
+
+
+def test_local_staging_bounds_placement_and_keeps_action():
+    brief = f"Placement: {'x' * 5100}\nAction: Hold."
+    planner = build_director_planner(Settings(director_provider="deterministic"))
+    shot = planner(planning_request(brief=brief), "revision").content.shots[0]
+    assert shot.character_placement == "x" * 5000
+    assert shot.action == "Hold."

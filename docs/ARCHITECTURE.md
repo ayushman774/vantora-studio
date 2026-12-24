@@ -20,4 +20,6 @@ Each proposed shot can carry editable framing and camera movement. The local pla
 
 Director timing uses the existing 24 fps timebase. Local drafts recognize timing instructions such as `Shot duration: 48 frames` and `Hold for 1.5 seconds`. Explicit timing takes precedence over pacing cues. The local planner recommends 24 frames for a quick cut, 120 for a lingering shot, and 72 when it finds no timing or pacing cue. Proposals remain editable within the existing shot frame limits.
 
+For explicit blocking in the local planner, put `Character placement:`, `Placement:`, or `Blocking:` at the start of a line. Use `Action:` for an explicit visible beat. Repeated notes keep their order within each field. Unlabeled story text still supplies the action when no action line is present. Model drafts recommend visible beats and character placement where relevant, with empty placement supported for character-free shots. The directions are editable proposal text.
+
 Service-level coverage will verify project isolation, read-only generation, revision checks, and atomic application before the workspace is exposed.

@@ -113,7 +113,7 @@ Tasks:
 - V021-03: Agent provider integration (complete, fixture-backed).
 - V021-04: Camera framing and movement recommendations (complete).
 - V021-05: Shot duration and pacing recommendations (complete).
-- V021-06: Character placement and action instructions.
+- V021-06: Character placement and action instructions (complete).
 - V021-07: Dialogue and emotional direction.
 - V021-08: Director workspace UI.
 - V021-09: Editable shot proposals and human approval.
