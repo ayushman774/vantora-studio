@@ -12,6 +12,7 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | QA-06 | Keyframe CRUD, drag, easing, scrubbing, playback, loop, first and last frame | Saved and previewed timing agree, keyframes cannot be dragged onto occupied offsets, and preview coordinates stay readable |
 | QA-07 | Presets, preserve/update/replace policies, undo and redo | Preset feedback appears by Apply, replacement requires confirmation, and history restores saved state |
 | QA-08 | Planner syntax, provider response, timing, transforms, scope, fallback | Invalid input fails clearly and proposals identify their source |
+| V021-02 | Director planning contracts | Provider content rejects persistence fields, shot bounds and destinations are validated, and apply requires approval, a destination revision, and a retry key. |
 | QA-09 | Draft editing, preview playback, approval, apply, cancel, conflicts, concurrency, history | Draft preview leaves saved data intact and confirmed apply is atomic |
 | QA-10 | MP4 render, export, playback, transitions, audio synchronization | Output decodes and matches expected timing and layers, including when the render workspace path contains # |
 | QA-11 | Installation, upgrade, window sizing, keyboard focus | Latest build starts and existing data remains usable |

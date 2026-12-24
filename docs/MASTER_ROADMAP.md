@@ -109,7 +109,7 @@ Build an AI Director Agent responsible for converting story and scene instructio
 Tasks:
 
 - V021-01: Director Agent architecture and responsibility boundaries.
-- V021-02: Structured scene and shot planning schemas.
+- V021-02: Structured scene and shot planning schemas (complete).
 - V021-03: Agent provider integration.
 - V021-04: Camera framing and movement recommendations.
 - V021-05: Shot duration and pacing recommendations.

@@ -7,7 +7,8 @@ v0.21 Director Agent. Branch `feature/director-agent-v021` starts from the v0.20
 | Task | Status | Evidence or remaining work |
 | --- | --- | --- |
 | V021-01 Director architecture and responsibility boundaries | COMPLETE | [Architecture](ARCHITECTURE.md#director-agent-boundaries) defines episode scope, review, provider boundaries, and atomic application. |
-| V021-02 Structured scene and shot planning schemas | NEXT | Define validated request, proposal, and approved-apply contracts before provider integration. |
+| V021-02 Structured scene and shot planning schemas | COMPLETE | Strict request, proposal, and approved-apply contracts. Windows backend regression passed all 132 tests. |
+| V021-03 Agent provider integration | NEXT | Connect validated planning contracts to the Director provider adapter. |
 
 ## v0.20 release record
 

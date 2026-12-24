@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-24 - Director planning contracts (V021-02)
+
+Full backend suite on Windows with Python 3.13 passed 132 tests, including 20 new contract cases, with one SQLAlchemy warning from the existing rollback test. Contract coverage verifies destination and draft matching, ordered shot content, validation bounds, provider-field restrictions, and approved-apply payload validation. Runtime provider calls, destination revision enforcement, retry behavior, and native UI verification belong to later tasks.
+
 ### 2026-12-22 — Native runner investigation
 
 On verification-only head `651636b`, [CI](https://github.com/ayushman774/vantora-studio/actions/runs/51115498996) passed; [Windows run](https://github.com/ayushman774/vantora-studio/actions/runs/51115499114) again passed clean install, upgrade, the 18 legacy API readbacks, 16 database tables, three media hashes, integrity and foreign keys. The native UI test failed prior to UI interaction at `Installed WebView2 did not expose its isolated test CDP endpoint` (45-second deadline; process did not exit). The test did not establish a product bug or a native UI pass. The subsequent harness uses supported Windows UI Automation and real application controls on an isolated runner, with identical readback checks and no remote debugging or policy changes. Result pending.
