@@ -7,6 +7,7 @@ from app.core.config import Settings
 from app.core.logging import configure_logging
 from app.database.engine import build_engine
 from app.services.animation_providers import build_animation_planner
+from app.services.director_providers import build_director_planner
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -27,6 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Vantora Studio API", version="0.1.0", lifespan=lifespan)
     app.state.animation_planner = build_animation_planner(config)
+    app.state.director_planner = build_director_planner(config)
     # Local desktop UI origins only; do not allow arbitrary websites.
     app.add_middleware(
         CORSMiddleware,

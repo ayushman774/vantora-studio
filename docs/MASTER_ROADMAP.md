@@ -115,7 +115,7 @@ Tasks:
 - V021-05: Shot duration and pacing recommendations (complete).
 - V021-06: Character placement and action instructions (complete).
 - V021-07: Dialogue and emotional direction (complete).
-- V021-08: Director workspace UI.
+- V021-08: Director workspace UI (complete).
 - V021-09: Editable shot proposals and human approval.
 - V021-10: Integration with existing scene, shot, and storyboard APIs.
 - V021-11: Regression tests and release verification.

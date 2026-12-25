@@ -24,4 +24,6 @@ For explicit blocking in the local planner, put `Character placement:`, `Placeme
 
 For performance notes, start a line with `Dialogue:` or `Emotion:`. Local drafts retain the supplied lines in order and keep them separate from visible action. Words in performance notes do not trigger local camera or pacing rules. Empty performance fields support silent shots. The model adapter requests supplied dialogue and playable emotional cues as editable text.
 
+The desktop Director workspace opens from the episode's Scenes & Shots view. The read-only POST /api/v1/director/proposals validates the project hierarchy and snapshots the selected destination before calling the configured planner. The response's scope and revision stay within the application. The review panel displays source and ordered shot directions.
+
 Service-level coverage will verify project isolation, read-only generation, revision checks, and atomic application before the workspace is exposed.

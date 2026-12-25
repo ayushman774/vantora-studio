@@ -1,5 +1,9 @@
 # Test results
 
+### Director workspace (V021-08)
+
+Windows backend: 175 tests passed with one existing rollback-test warning. TypeScript and Vite production build passed. Native Windows Tauri development shell serving current Vite source and real FastAPI with a migrated disposable SQLite database: opened an existing project, season and episode, opened Director, observed blank-brief validation, generated an append proposal with 36 frames, camera, dialogue and emotion, discarded it, selected new-scene destination using keyboard and generated a new-scene preview. Reviewed rendered screenshot at default native size. SQLite scene and shot IDs and all non-timestamp fields matched the original fixture, integrity and foreign-key checks passed. Native cancellation during an in-flight request, minimum window size, backend interruption recovery and packaged build still await release verification. Live model remains deferred.
+
 ### 2026-12-24 - Director dialogue and emotional direction (V021-07)
 
 The full Windows backend suite passed 171 tests in 62.12 seconds with one existing SQLAlchemy rollback-test warning. Three new cases cover ordered performance notes, silent shots, and emotion field bounds. The local HTTP fixture confirms editable dialogue and emotion survive model response validation and silent fields stay empty. Live-model verification remains deferred. Native verification awaits the Director workspace.

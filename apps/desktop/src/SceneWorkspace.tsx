@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {ArrowLeft,Plus,Pencil,Trash2,RefreshCw,Clapperboard} from "lucide-react";
 import type {Scene,Shot,ProductionStatus} from "./sceneTypes";
+import DirectorWorkspace from "./DirectorWorkspace";
 import StoryboardWorkspace from "./StoryboardWorkspace";
 import {listScenes,createScene,updateScene,deleteScene,listShots,createShot,updateShot,deleteShot} from "./scenesApi";
 
@@ -12,6 +13,7 @@ const initial=(kind:"scene"|"shot",number:number,item?:Scene|Shot):Editor=>({
   camera:item&&"camera" in item?item.camera:"",action:item&&"action" in item?item.action:"",duration_frames:item&&"duration_frames" in item?item.duration_frames:72
 });
 export default function SceneWorkspace({projectId,seasonId,episodeId,episodeTitle,onBack}:{projectId:string;seasonId:string;episodeId:string;episodeTitle:string;onBack:()=>void}){
+  const [directorOpen,setDirectorOpen]=useState(false);
   const [scenes,setScenes]=useState<Scene[]>([]);
   const [storyboardShot,setStoryboardShot]=useState<Shot|null>(null);
   const [shots,setShots]=useState<Shot[]>([]);
@@ -66,9 +68,10 @@ export default function SceneWorkspace({projectId,seasonId,episodeId,episodeTitl
     try{await deleteShot(projectId,seasonId,episodeId,selected,item.id);await refreshShots(selected);}
     catch(e){setError(e instanceof Error?e.message:"Delete failed");}finally{setBusy(false);}
   }
+  if(directorOpen) return <DirectorWorkspace scope={{project_id:projectId,season_id:seasonId,episode_id:episodeId}} episodeTitle={episodeTitle} scenes={scenes} selectedSceneId={selected} onBack={()=>setDirectorOpen(false)}/>;
   if(storyboardShot&&selected) return <StoryboardWorkspace key={storyboardShot.id} projectId={projectId} seasonId={seasonId} episodeId={episodeId} sceneId={selected} shotId={storyboardShot.id} shotTitle={storyboardShot.title} onBack={()=>setStoryboardShot(null)}/>;
   return <section className="scene-workspace">
-    <div className="project-toolbar"><div><button className="secondary-action" onClick={onBack}><ArrowLeft size={15}/> Episodes</button><div className="eyebrow" style={{marginTop:16}}>CINEMATIC PRODUCTION / {episodeTitle}</div><h2>Scenes & Shots</h2></div><div className="projects-actions"><button className="secondary-action" onClick={()=>void refresh()} disabled={loading||busy}><RefreshCw size={15}/> Refresh</button><button className="primary-action" onClick={()=>setEditor(initial("scene",Math.max(0,...scenes.map(s=>s.number))+1))}><Plus size={15}/> New scene</button></div></div>
+    <div className="project-toolbar"><div><button className="secondary-action" onClick={onBack}><ArrowLeft size={15}/> Episodes</button><div className="eyebrow" style={{marginTop:16}}>CINEMATIC PRODUCTION / {episodeTitle}</div><h2>Scenes & Shots</h2></div><div className="projects-actions"><button className="secondary-action" disabled={loading||busy} onClick={()=>setDirectorOpen(true)}>Director</button><button className="secondary-action" onClick={()=>void refresh()} disabled={loading||busy}><RefreshCw size={15}/> Refresh</button><button className="primary-action" onClick={()=>setEditor(initial("scene",Math.max(0,...scenes.map(s=>s.number))+1))}><Plus size={15}/> New scene</button></div></div>
     {error&&<div className="project-error" role="alert">{error}</div>}
     {editor&&<div className="workspace-editor-backdrop"><form className="project-form workspace-editor cinematic-editor" onSubmit={e=>void save(e)}>
       <div className="project-form-heading"><h2>{editor.id?"Edit":"New"} {editor.kind}</h2><button type="button" className="secondary-action" onClick={()=>setEditor(null)} disabled={busy}>Cancel</button></div>

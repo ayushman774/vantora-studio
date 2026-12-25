@@ -13,7 +13,8 @@ v0.21 Director Agent. Branch `feature/director-agent-v021` starts from the v0.20
 | V021-05 Shot duration and pacing recommendations | COMPLETE | Local drafts use explicit shot timing or recognized pacing cues. Model prompts request per-shot pacing and existing frame bounds apply. |
 | V021-06 Character placement and action instructions | COMPLETE | Local drafts separate explicit blocking and action. Model drafts require a visible action or a static beat per shot and allow empty placement for character-free shots. |
 | V021-07 Dialogue and emotional direction | COMPLETE | Local drafts preserve labeled dialogue and emotional direction in separate fields. Model guidance preserves supplied lines and supports silent shots. |
-| V021-08 Director workspace UI | NEXT | Integrate read-only proposals into the desktop workspace and verify the native review flow. |
+| V021-08 Director workspace UI | COMPLETE | Read-only scoped proposal endpoint, desktop review workspace, and native Windows development-app previews verified. |
+| V021-09 Editable shot proposals and human approval | NEXT | Add review editing, explicit approval, and conflict-safe atomic application. |
 
 ## v0.20 release record
 
