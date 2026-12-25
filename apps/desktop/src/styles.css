@@ -729,3 +729,10 @@ body,.shell,.main{background:#0b0f14}
 .director-edit-fields .director-scene { display: grid; gap: .65rem; }
 .director-edit-fields .director-approval { display: flex; flex-direction: row; align-items: center; gap: .5rem; }
 .director-edit-fields .director-approval input { width: auto; }
+
+.storyboard-shot-direction { margin: 1rem 0; padding: .85rem 1rem; background: #111926; border: 1px solid #2b384e; border-radius: 12px; }
+.storyboard-shot-direction summary { cursor: pointer; font-weight: 600; }
+.storyboard-shot-direction summary:focus-visible { outline: 2px solid #92b4ff; outline-offset: 4px; }
+.storyboard-shot-direction dl { display: grid; gap: .7rem; margin: .75rem 0 0; }
+.storyboard-shot-direction dt { color: #b3bfd0; font-size: .85rem; }
+.storyboard-shot-direction dd { margin: .2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }

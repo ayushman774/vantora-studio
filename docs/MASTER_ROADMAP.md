@@ -117,7 +117,7 @@ Tasks:
 - V021-07: Dialogue and emotional direction (complete).
 - V021-08: Director workspace UI (complete).
 - V021-09: Editable shot proposals and human approval (complete).
-- V021-10: Integration with existing scene, shot, and storyboard APIs.
+- V021-10: Integration with existing scene, shot, and storyboard APIs (complete; native panel verification tracked in V021-11).
 - V021-11: Regression tests and release verification.
 
 Acceptance criteria:

@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-25 - Director production integration (V021-10)
+
+Focused Windows integration test passed against a file-backed SQLite database through app restart (one test, 4.87 seconds). Approved a new scene and shot, edited the shot through existing CRUD, created and edited a storyboard frame, added a frame keyframe, uploaded and read back a generated PNG, created a visual layer and layer keyframe, generated an animation proposal, and reopened the application. Original scene, shot and frame records were preserved; retry returned the original approval IDs. Desktop production build and four unit contracts passed. Native Windows development app was reopened and displayed the previously approved 48-frame shot with camera and dialogue. The window was minimized and user input interrupted automation before the new storyboard direction panel could be inspected. Native panel verification and complete final regression are tracked in V021-11.
+
 ### 2026-12-25 - Director approval (V021-09)
 
 Windows backend suite 177 passed with one existing SQLAlchemy rollback-test warning. TypeScript and Vite production build passed. New API tests verify explicit approval, atomic rollback, stale revision conflict, duplicate retry response, ordered append, and preservation. Migrated a copy of the native QA database from 0017 to 0018 successfully. Native Tauri development app generated append draft, showed Apply disabled, edited title, selected approval checkbox and applied. Scenes & Shots showed the original 72-frame and edited 48-frame shots. SQLite confirmed the original scene and shot rows were identical, the new shot preserved camera and dialogue, one receipt existed, integrity and foreign-key checks passed. Simultaneous requests, native new-scene apply, interruption and packaged build remain release verification items.

@@ -18,6 +18,7 @@ export default function SceneWorkspace({projectId,seasonId,episodeId,episodeTitl
   const [storyboardShot,setStoryboardShot]=useState<Shot|null>(null);
   const [shots,setShots]=useState<Shot[]>([]);
   const [selected,setSelected]=useState<string|null>(null);
+  const [shotRevision,setShotRevision]=useState(0);
   const [editor,setEditor]=useState<Editor|null>(null);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -34,7 +35,7 @@ export default function SceneWorkspace({projectId,seasonId,episodeId,episodeTitl
     let active=true;setShots([]);
     listShots(projectId,seasonId,episodeId,selected).then(items=>{if(active)setShots(items);}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Could not load shots");});
     return()=>{active=false;};
-  },[projectId,seasonId,episodeId,selected]);
+  },[projectId,seasonId,episodeId,selected,shotRevision]);
   const scene=scenes.find(s=>s.id===selected);
   async function refreshShots(id:string){setShots(await listShots(projectId,seasonId,episodeId,id));}
   async function save(event:FormEvent){
@@ -68,8 +69,13 @@ export default function SceneWorkspace({projectId,seasonId,episodeId,episodeTitl
     try{await deleteShot(projectId,seasonId,episodeId,selected,item.id);await refreshShots(selected);}
     catch(e){setError(e instanceof Error?e.message:"Delete failed");}finally{setBusy(false);}
   }
-  if(directorOpen) return <DirectorWorkspace scope={{project_id:projectId,season_id:seasonId,episode_id:episodeId}} episodeTitle={episodeTitle} scenes={scenes} selectedSceneId={selected} onBack={()=>setDirectorOpen(false)} onApplied={id=>{setDirectorOpen(false);setSelected(id);void refresh();void refreshShots(id);}}/>;
-  if(storyboardShot&&selected) return <StoryboardWorkspace key={storyboardShot.id} projectId={projectId} seasonId={seasonId} episodeId={episodeId} sceneId={selected} shotId={storyboardShot.id} shotTitle={storyboardShot.title} onBack={()=>setStoryboardShot(null)}/>;
+  if(directorOpen) return <DirectorWorkspace scope={{project_id:projectId,season_id:seasonId,episode_id:episodeId}} episodeTitle={episodeTitle} scenes={scenes} selectedSceneId={selected} onBack={()=>setDirectorOpen(false)} onApplied={id=>{
+    setDirectorOpen(false);
+    setSelected(id);
+    void refresh();
+    setShotRevision(revision=>revision+1);
+  }}/>;
+  if(storyboardShot&&selected) return <StoryboardWorkspace key={storyboardShot.id} projectId={projectId} seasonId={seasonId} episodeId={episodeId} sceneId={selected} shotId={storyboardShot.id} shotTitle={storyboardShot.title} shotDirection={storyboardShot} onBack={()=>setStoryboardShot(null)}/>;
   return <section className="scene-workspace">
     <div className="project-toolbar"><div><button className="secondary-action" onClick={onBack}><ArrowLeft size={15}/> Episodes</button><div className="eyebrow" style={{marginTop:16}}>CINEMATIC PRODUCTION / {episodeTitle}</div><h2>Scenes & Shots</h2></div><div className="projects-actions"><button className="secondary-action" disabled={loading||busy} onClick={()=>setDirectorOpen(true)}>Director</button><button className="secondary-action" onClick={()=>void refresh()} disabled={loading||busy}><RefreshCw size={15}/> Refresh</button><button className="primary-action" onClick={()=>setEditor(initial("scene",Math.max(0,...scenes.map(s=>s.number))+1))}><Plus size={15}/> New scene</button></div></div>
     {error&&<div className="project-error" role="alert">{error}</div>}

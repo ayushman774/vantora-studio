@@ -28,4 +28,6 @@ The desktop Director workspace opens from the episode's Scenes & Shots view. The
 
 Approved application uses POST /api/v1/director/apply and a SQLite immediate write transaction. A per-episode approval receipt stores the request digest and result IDs in the same transaction. Exact retries return the persisted receipt. A changed destination or reuse of the key with a different request returns a conflict. New records use existing scene and shot numbering and draft statuses. Framing and movement are labeled in the legacy camera field; placement, action, dialogue, and emotion are labeled in the legacy action field. Combined field limits are checked before commit.
 
+The storyboard workspace receives the saved shot duration and existing description, camera and action fields from the scene workspace. A read-only expandable direction panel shows the notes alongside existing storyboard timing, leaving frame creation, keyframes, layers and export unchanged.
+
 Service-level coverage will verify project isolation, read-only generation, revision checks, and atomic application before the workspace is exposed.
