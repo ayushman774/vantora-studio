@@ -19,19 +19,32 @@ class Settings(BaseSettings):
     animation_provider_timeout: float = Field(default=15, gt=0, le=60)
     animation_provider_fallback: bool = False
 
+    director_provider: Literal["deterministic", "chat-completions"] = "deterministic"
+    director_provider_url: str | None = None
+    director_provider_model: str | None = None
+    director_provider_api_key: SecretStr | None = None
+    director_provider_timeout: float = Field(default=15, gt=0, le=60)
+    director_provider_fallback: bool = False
+
     @model_validator(mode="after")
-    def validate_animation_provider(self) -> Self:
-        if self.animation_provider == "deterministic":
-            return self
-        if not self.animation_provider_url or not self.animation_provider_model or not self.animation_provider_model.strip():
-            raise ValueError("Configure an animation provider URL and model")
-        url = urlsplit(self.animation_provider_url)
-        loopback = url.hostname in {"localhost", "127.0.0.1", "::1"}
-        if (
-            not url.hostname or not url.path or url.username or url.password or url.query or url.fragment
-            or not (url.scheme == "https" or (url.scheme == "http" and loopback))
-        ):
-            raise ValueError("Use an HTTPS animation provider endpoint or a loopback HTTP endpoint")
+    def validate_providers(self) -> Self:
+        if self.animation_provider == "chat-completions":
+            validate_endpoint("animation", self.animation_provider_url, self.animation_provider_model)
+        if self.director_provider == "chat-completions":
+            validate_endpoint("director", self.director_provider_url, self.director_provider_model)
         return self
+
+
+def validate_endpoint(feature: str, endpoint: str | None, model: str | None) -> None:
+    if not endpoint or not model or not model.strip():
+        raise ValueError(f"Configure an {feature} provider URL and model")
+    url = urlsplit(endpoint)
+    loopback = url.hostname in {"localhost", "127.0.0.1", "::1"}
+    if (
+        not url.hostname or not url.path or url.username or url.password or url.query or url.fragment
+        or not (url.scheme == "https" or (url.scheme == "http" and loopback))
+    ):
+        raise ValueError(f"Use an HTTPS {feature} provider endpoint or a loopback HTTP endpoint")
+
 
 settings = Settings()

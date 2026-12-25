@@ -70,7 +70,7 @@ jobs:
           Write-Host 'Native interactive editor behavior remains a separate acceptance check.'
 
   windows-upgrade:
-    name: Upgrade from v0.19 with existing project data
+    name: Upgrade from v0.20 with existing project data
     runs-on: windows-2025
     timeout-minutes: 55
     steps:
@@ -79,8 +79,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          # The known v0.19 baseline. A milestone code upgrade can share a bundle version.
-          ref: d90a3ed254ca614da600c28e1bafba4abe812115
+          # The merged v0.20 baseline. A milestone code upgrade can share a bundle version.
+          ref: 0119fbb3c8efbc00c1c225cc8b22979c496d4968
           path: upgrade-baseline
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -113,7 +113,7 @@ jobs:
           $oldHash = (Get-FileHash -LiteralPath (Join-Path $installDir 'vantora-studio.exe') -Algorithm SHA256).Hash
           $oldHash | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'vantora-baseline-hash.txt')
           Write-Host "Baseline installed executable SHA256: $oldHash"
-      - name: Seed actual v0.19 backend project and artwork
+      - name: Seed actual v0.20 backend project and artwork
         working-directory: upgrade-baseline/apps/backend
         shell: pwsh
         run: |

@@ -109,15 +109,15 @@ Build an AI Director Agent responsible for converting story and scene instructio
 Tasks:
 
 - V021-01: Director Agent architecture and responsibility boundaries.
-- V021-02: Structured scene and shot planning schemas.
-- V021-03: Agent provider integration.
-- V021-04: Camera framing and movement recommendations.
-- V021-05: Shot duration and pacing recommendations.
-- V021-06: Character placement and action instructions.
-- V021-07: Dialogue and emotional direction.
-- V021-08: Director workspace UI.
-- V021-09: Editable shot proposals and human approval.
-- V021-10: Integration with existing scene, shot, and storyboard APIs.
+- V021-02: Structured scene and shot planning schemas (complete).
+- V021-03: Agent provider integration (complete, fixture-backed).
+- V021-04: Camera framing and movement recommendations (complete).
+- V021-05: Shot duration and pacing recommendations (complete).
+- V021-06: Character placement and action instructions (complete).
+- V021-07: Dialogue and emotional direction (complete).
+- V021-08: Director workspace UI (complete).
+- V021-09: Editable shot proposals and human approval (complete).
+- V021-10: Integration with existing scene, shot, and storyboard APIs (complete; native panel verification tracked in V021-11).
 - V021-11: Regression tests and release verification.
 
 Acceptance criteria:

@@ -12,6 +12,16 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | QA-06 | Keyframe CRUD, drag, easing, scrubbing, playback, loop, first and last frame | Saved and previewed timing agree, keyframes cannot be dragged onto occupied offsets, and preview coordinates stay readable |
 | QA-07 | Presets, preserve/update/replace policies, undo and redo | Preset feedback appears by Apply, replacement requires confirmation, and history restores saved state |
 | QA-08 | Planner syntax, provider response, timing, transforms, scope, fallback | Invalid input fails clearly and proposals identify their source |
+| V021-02 | Director planning contracts | Provider content rejects persistence fields, shot bounds and destinations are validated, and apply requires approval, a destination revision, and a retry key. |
+| V021-03 | Director provider integration | Default planning is local. Optional model transport sends only the brief and destination mode, validates replies, rejects redirects, and honors explicit fallback configuration. |
+| V021-04 | Director camera recommendations | Local drafts follow recognized framing and movement phrases or use destination defaults. Model proposals include both camera fields for each shot, with configured failure or fallback for incomplete output. |
+| V021-05 | Director shot timing | Explicit shot durations use 24 fps for seconds, take precedence over pacing cues, and stay within the shot frame bounds. Recognized quick and lingering cues change the default duration. |
+| V021-06 | Director character placement and action | Local proposals separate labeled placement and action, preserve note order, and stay within field bounds. Model output requires action or a static beat on every shot and supports character-free shots. |
+| V021-07 | Director dialogue and emotional direction | Local proposals retain labeled performance notes in order, preserve silent shots, and keep performance text separate from action, framing, and timing. Model drafts carry editable performance fields. |
+| V021-08 | Director workspace | Scoped new-scene and append previews, validation, cancellation, source and direction review, and unchanged production records. |
+| V021-09 | Director approved application | Edits require approval, stale revisions conflict, retries return the same IDs, additions are atomic, original records are intact. |
+| V021-10 | Director-to-storyboard integration | Existing scene, shot, storyboard, frame animation, layer and asset APIs accept approved shots and preserve their records across restart. Shot direction is available in the storyboard. |
+| V021-11 | Director release verification | Legacy API/data/media compatibility, concurrent approval, browser and installed-native review, minimum viewport, restart, clean install and v0.20 upgrade. |
 | QA-09 | Draft editing, preview playback, approval, apply, cancel, conflicts, concurrency, history | Draft preview leaves saved data intact and confirmed apply is atomic |
 | QA-10 | MP4 render, export, playback, transitions, audio synchronization | Output decodes and matches expected timing and layers, including when the render workspace path contains # |
 | QA-11 | Installation, upgrade, window sizing, keyboard focus | Latest build starts and existing data remains usable |

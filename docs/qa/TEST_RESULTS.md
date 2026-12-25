@@ -1,5 +1,47 @@
 # Test results
 
+Hosted CI run 51736857393 passed backend and desktop jobs. The expanded browser job passed the legacy workflows and Director append, cancellation and storyboard path before timing out on the new-scene title locator. Added explicit accessible labels for scene review fields and updated the locator. Final hosted rerun remains required.
+
+### 2026-12-25 - v0.21 release candidate verification
+
+Final local Windows backend regression passed 179 tests in 74.68 seconds with one existing SQLAlchemy rollback-test warning. New coverage proved simultaneous identical approval requests return a single committed result and that reusing a receipt with altered content conflicts. Compared OpenAPI against merged v0.20: all 35 prior paths and 44 schemas identical; two paths and ten schemas additive. Seeded actual v0.20 source with three media files and 18 legacy API reads, then migrated the disposable fixture to 0018: all 15 legacy data tables, API payloads, and media hashes unchanged; the new receipt table empty; integrity and foreign keys passed. Expanded CI browser and native harnesses exercise Director approval and storyboard direction, and installer workflow now upgrades from merged v0.20. Host Python lacks Playwright, so the expanded browser harness awaits hosted CI. Prior source commit ab4e4d1 CI passed run 51736335633; its Windows run 51736335631 was still in progress when checked.
+
+### 2026-12-25 - Director production integration (V021-10)
+
+Focused Windows integration test passed against a file-backed SQLite database through app restart (one test, 4.87 seconds). Approved a new scene and shot, edited the shot through existing CRUD, created and edited a storyboard frame, added a frame keyframe, uploaded and read back a generated PNG, created a visual layer and layer keyframe, generated an animation proposal, and reopened the application. Original scene, shot and frame records were preserved; retry returned the original approval IDs. Desktop production build and four unit contracts passed. Native Windows development app was reopened and displayed the previously approved 48-frame shot with camera and dialogue. The window was minimized and user input interrupted automation before the new storyboard direction panel could be inspected. Native panel verification and complete final regression are tracked in V021-11.
+
+### 2026-12-25 - Director approval (V021-09)
+
+Windows backend suite 177 passed with one existing SQLAlchemy rollback-test warning. TypeScript and Vite production build passed. New API tests verify explicit approval, atomic rollback, stale revision conflict, duplicate retry response, ordered append, and preservation. Migrated a copy of the native QA database from 0017 to 0018 successfully. Native Tauri development app generated append draft, showed Apply disabled, edited title, selected approval checkbox and applied. Scenes & Shots showed the original 72-frame and edited 48-frame shots. SQLite confirmed the original scene and shot rows were identical, the new shot preserved camera and dialogue, one receipt existed, integrity and foreign-key checks passed. Simultaneous requests, native new-scene apply, interruption and packaged build remain release verification items.
+
+### Director workspace (V021-08)
+
+Windows backend: 175 tests passed with one existing rollback-test warning. TypeScript and Vite production build passed. Native Windows Tauri development shell serving current Vite source and real FastAPI with a migrated disposable SQLite database: opened an existing project, season and episode, opened Director, observed blank-brief validation, generated an append proposal with 36 frames, camera, dialogue and emotion, discarded it, selected new-scene destination using keyboard and generated a new-scene preview. Reviewed rendered screenshot at default native size. SQLite scene and shot IDs and all non-timestamp fields matched the original fixture, integrity and foreign-key checks passed. Native cancellation during an in-flight request, minimum window size, backend interruption recovery and packaged build still await release verification. Live model remains deferred.
+
+### 2026-12-24 - Director dialogue and emotional direction (V021-07)
+
+The full Windows backend suite passed 171 tests in 62.12 seconds with one existing SQLAlchemy rollback-test warning. Three new cases cover ordered performance notes, silent shots, and emotion field bounds. The local HTTP fixture confirms editable dialogue and emotion survive model response validation and silent fields stay empty. Live-model verification remains deferred. Native verification awaits the Director workspace.
+
+### 2026-12-24 - Director character placement and action (V021-06)
+
+The full Windows backend regression passed 168 tests in 66.14 seconds with one existing SQLAlchemy rollback-test warning. Five new cases cover labeled local staging and action, note order, placement bounds, and rejection or fallback when model action is blank. The local HTTP fixture verifies both staged character action and a static, character-free shot. Live-model verification remains deferred. Native verification awaits the Director workspace.
+
+### 2026-12-24 - Director shot duration and pacing (V021-05)
+
+The Windows backend regression passed 163 tests in 69.75 seconds with one existing SQLAlchemy rollback-test warning. The final provider module passed all 31 tests, including 11 new timing cases. Coverage includes explicit frames and seconds, rounding, minimum and maximum bounds, timing precedence, quick and lingering cues, and ordered model durations via the local HTTP fixture. Live-model verification remains deferred, and native UI verification awaits the Director workspace.
+
+### 2026-12-24 - Director camera recommendations (V021-04)
+
+Windows backend regression passed 152 tests in 64.93 seconds with one existing SQLAlchemy rollback-test warning. The final provider test module passed all 20 cases, including six new cases for phrase handling and incomplete model directions. The local HTTP fixture confirmed model directions survive validation and that incomplete output uses deterministic directions only when fallback is enabled. Live-model and native UI verification remain pending.
+
+### 2026-12-24 - Director provider integration (V021-03)
+
+Full Windows backend regression passed 146 tests in 60.53 seconds with one warning from the existing SQLite rollback regression. The 14 new cases cover deterministic generation, a real local HTTP exchange with synthetic output, scope and revision privacy, strict output validation, response bounds, redirect rejection, endpoint configuration, and opt-in fallback. Live-model verification remains deferred. The adapter is a backend service for the upcoming Director workflow.
+
+### 2026-12-24 - Director planning contracts (V021-02)
+
+Full backend suite on Windows with Python 3.13 passed 132 tests, including 20 new contract cases, with one SQLAlchemy warning from the existing rollback test. Contract coverage verifies destination and draft matching, ordered shot content, validation bounds, provider-field restrictions, and approved-apply payload validation. Runtime provider calls, destination revision enforcement, retry behavior, and native UI verification belong to later tasks.
+
 ### 2026-12-22 — Native runner investigation
 
 On verification-only head `651636b`, [CI](https://github.com/ayushman774/vantora-studio/actions/runs/51115498996) passed; [Windows run](https://github.com/ayushman774/vantora-studio/actions/runs/51115499114) again passed clean install, upgrade, the 18 legacy API readbacks, 16 database tables, three media hashes, integrity and foreign keys. The native UI test failed prior to UI interaction at `Installed WebView2 did not expose its isolated test CDP endpoint` (45-second deadline; process did not exit). The test did not establish a product bug or a native UI pass. The subsequent harness uses supported Windows UI Automation and real application controls on an isolated runner, with identical readback checks and no remote debugging or policy changes. Result pending.

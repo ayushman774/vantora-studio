@@ -356,5 +356,40 @@ def main():
         print("PASS installed application restart, native resize and persisted data", flush=True)
 
 
+    with launch(exe, evidence, "director") as ui:
+        scene_path = next(k for k in manifest if k.endswith("/scenes"))
+        original_scenes = api(scene_path)
+        shots_path = scene_path + "/" + original_scenes[0]["id"] + "/shots"
+        original_shots = api(shots_path)
+        for name in ("Open projects", "Open project", "Seasons & Episodes", "Scenes & Shots", "Director"):
+            ui.click(name)
+        ui.click("Generate proposal")
+        ui.fill("Story or scene brief", "Close-up. Hold for 2 seconds. Mina opens the door.")
+        ui.click("Generate proposal")
+        ui.assert_value("Shot title", "Opening shot")
+        assert not ui.button("Apply approved proposal").is_enabled()
+        ui.fill("Shot title", "Director approved shot")
+        ui.fill(r"Duration \(frames\)", 49)
+        checkbox = ui.find(r"I approve these scene and shot additions\.", ("CheckBox",))
+        checkbox.toggle()
+        assert ui.button("Apply approved proposal").is_enabled()
+        ui.resize()
+        ui.screenshot("07-director-approval")
+        ui.click("Apply approved proposal")
+        saved = until(lambda: api(shots_path) if len(api(shots_path)) == len(original_shots)+1 else None,
+                      "Director approval did not persist")
+        assert saved[:-1] == original_shots
+        assert saved[-1]["title"] == "Director approved shot" and saved[-1]["duration_frames"] == 49
+        until(lambda: ui.find("Storyboard", ("Button",), count=2, index=1), "Director-created shot unavailable")
+        ui.find("Storyboard", ("Button",), count=2, index=1).click()
+        direction = ui.find(r"Shot direction.*49 planned frames", ("Button",))
+        direction.click()
+        ui.find(r"Framing: Close-up.*", ("Text",))
+        ui.screenshot("08-director-storyboard")
+        assert api(scene_path) == original_scenes
+        assert api(shots_path) == saved
+        print("PASS installed Director edited approval, original records, minimum viewport and storyboard direction", flush=True)
+
+
 if __name__ == "__main__":
     main()

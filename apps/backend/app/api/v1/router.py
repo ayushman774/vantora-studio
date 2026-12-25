@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from app.api.v1.director import router as director_router
 from app.api.v1.system import router as system_router
 from app.api.v1.projects import router as projects_router
 from app.api.v1.workspace import router as workspace_router
@@ -18,6 +19,7 @@ router.include_router(character_references_router)
 router.include_router(assets_router)
 
 router.include_router(scenes_router)
+router.include_router(director_router)
 
 from app.api.v1.storyboards import router as storyboards_router
 router.include_router(storyboards_router)
