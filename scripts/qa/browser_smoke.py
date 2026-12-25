@@ -157,7 +157,7 @@ with sync_playwright() as pw:
     page.get_by_label("Story or scene brief").fill("An empty hallway.")
     btn("Generate proposal").click()
     expect(page.get_by_label("Shot title")).to_have_value("Opening shot")
-    page.get_by_label("title", exact=True).fill("Director new scene")
+    page.get_by_label("Scene title", exact=True).fill("Director new scene")
     page.get_by_role("checkbox", name="I approve these scene and shot additions.").check()
     btn("Apply approved proposal").click()
     expect(page.get_by_role("heading",name="Director new scene")).to_be_visible()

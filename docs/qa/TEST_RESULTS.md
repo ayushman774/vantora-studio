@@ -1,5 +1,7 @@
 # Test results
 
+Hosted CI run 51736857393 passed backend and desktop jobs. The expanded browser job passed the legacy workflows and Director append, cancellation and storyboard path before timing out on the new-scene title locator. Added explicit accessible labels for scene review fields and updated the locator. Final hosted rerun remains required.
+
 ### 2026-12-25 - v0.21 release candidate verification
 
 Final local Windows backend regression passed 179 tests in 74.68 seconds with one existing SQLAlchemy rollback-test warning. New coverage proved simultaneous identical approval requests return a single committed result and that reusing a receipt with altered content conflicts. Compared OpenAPI against merged v0.20: all 35 prior paths and 44 schemas identical; two paths and ten schemas additive. Seeded actual v0.20 source with three media files and 18 legacy API reads, then migrated the disposable fixture to 0018: all 15 legacy data tables, API payloads, and media hashes unchanged; the new receipt table empty; integrity and foreign keys passed. Expanded CI browser and native harnesses exercise Director approval and storyboard direction, and installer workflow now upgrades from merged v0.20. Host Python lacks Playwright, so the expanded browser harness awaits hosted CI. Prior source commit ab4e4d1 CI passed run 51736335633; its Windows run 51736335631 was still in progress when checked.

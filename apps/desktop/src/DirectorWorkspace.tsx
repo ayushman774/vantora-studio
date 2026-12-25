@@ -12,6 +12,8 @@ type Props = {
   onApplied: (sceneId: string) => void;
 };
 
+const sceneLabels = { title: "Scene title", description: "Scene description", location: "Location", time_of_day: "Time of day" };
+
 const shotDetails = [
   ["description", "Description"], ["framing", "Framing"], ["camera_movement", "Camera movement"],
   ["character_placement", "Character placement"], ["action", "Action"],
@@ -157,8 +159,8 @@ export default function DirectorWorkspace({ scope, episodeTitle, scenes, selecte
             <fieldset disabled={saving} className="director-edit-fields">
               {proposal.content.scene && <div className="director-scene">
                 {(["title", "description", "location", "time_of_day"] as const).map(field => <label key={field}>
-                  {field.replaceAll("_", " ")}
-                  <textarea rows={field === "description" ? 3 : 1} required={field === "title"}
+                  {sceneLabels[field]}
+                  <textarea aria-label={sceneLabels[field]} rows={field === "description" ? 3 : 1} required={field === "title"}
                     maxLength={{title:160, description:10000, location:160, time_of_day:80}[field]}
                     value={proposal.content.scene?.[field] ?? ""}
                     onChange={event => {
