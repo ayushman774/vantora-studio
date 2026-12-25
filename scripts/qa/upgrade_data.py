@@ -134,8 +134,17 @@ def main():
             json.dump(current, output, indent=2)
         print(f"Seeded {len(api)} legacy API reads, {len(current['snapshot']['tables'])} tables and three real media files.")
     else:
-        assert current == original, "Candidate backend changed legacy API data, database rows, or media"
-        print(f"PASS: {len(api)} legacy API reads, {len(current['snapshot']['tables'])} SQLite tables and three media files unchanged; integrity and foreign keys valid.")
+        assert current["api"] == original["api"], "Candidate changed legacy API data"
+        assert current["snapshot"]["assets"] == original["snapshot"]["assets"], "Candidate changed media"
+        old_tables = original["snapshot"]["tables"]
+        new_tables = current["snapshot"]["tables"]
+        assert set(new_tables) == set(old_tables) | {"director_applications"}
+        assert all(new_tables[name] == value for name, value in old_tables.items() if name != "alembic_version")
+        assert new_tables["director_applications"] == digest(json.dumps([]).encode())
+        with closing(sqlite3.connect(root / "studio.db")) as db:
+            assert db.execute("SELECT version_num FROM alembic_version").fetchall() == [("0018_director_applications",)]
+        print(f"PASS: {len(api)} legacy API reads, {len(old_tables)-1} legacy data tables and three media files unchanged; "
+              "Director receipt table empty and migration, integrity and foreign keys valid.")
 
 
 if __name__ == "__main__":

@@ -111,6 +111,10 @@ def test_approved_apply_is_atomic_and_idempotent(client):
     result = client.post(endpoint, json=payload)
     assert result.status_code == 200, result.text
     assert client.post(endpoint, json=payload).json() == result.json()
+    changed = {**payload, "content": {**payload["content"], "shots": [
+        {**payload["content"]["shots"][0], "title": "Different approved request"},
+    ]}}
+    assert client.post(endpoint, json=changed).status_code == 409
     assert client.post(endpoint, json={**payload, "idempotency_key": "review-2"}).status_code == 409
     scenes = client.get(SCENES).json()
     assert len(scenes) == 1

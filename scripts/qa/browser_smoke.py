@@ -107,6 +107,65 @@ with sync_playwright() as pw:
     btn('Storyboard').click(); btn('Layers').click(); page.get_by_role('region',name='Visual layer stack').get_by_role('button',name='QA layer Layer 0 · Visible').click(); expect(page.get_by_role('heading',name='Layer keyframes')).to_be_visible()
     assert slim(data(layer_keys))==slim(applied)
     screenshot('06-minimum-layer')
+    # Director workflow uses the same real backend and original fixture.
+    scene_path = next(k for k in manifest["api"] if k.endswith("/scenes"))
+    old_scenes = data(scene_path)
+    old_shots_path = scene_path + "/" + old_scenes[0]["id"] + "/shots"
+    old_shots = data(old_shots_path)
+    page.goto("http://127.0.0.1:1420")
+    for name in ("Open projects", "Open project", "Seasons & Episodes", "Scenes & Shots", "Director"):
+        btn(name).click()
+    btn("Generate proposal").click()
+    expect(page.get_by_role("alert")).to_have_text("Enter a story or scene brief.")
+    brief = page.get_by_label("Story or scene brief")
+    brief.fill("Close-up. Hold for 2 seconds.\nAction: Mina opens the door.\nDialogue: Mina: Hello.")
+    pending = []
+    route_pattern = "**/api/v1/director/proposals"
+    page.route(route_pattern, lambda route: pending.append(route))
+    btn("Generate proposal").click()
+    expect(btn("Cancel generation")).to_be_visible()
+    btn("Cancel generation").click()
+    expect(page.locator(".director-form").get_by_role("status")).to_contain_text("Generation cancelled")
+    assert data(old_shots_path) == old_shots
+    page.unroute(route_pattern)
+    for route in pending:
+        try:
+            route.abort()
+        except Exception:
+            pass
+    btn("Generate proposal").click()
+    expect(page.get_by_label("Shot title")).to_have_value("Opening shot")
+    expect(btn("Apply approved proposal")).to_be_disabled()
+    page.get_by_label("Shot title").fill("Director append")
+    page.get_by_role("checkbox", name="I approve these scene and shot additions.").check()
+    page.get_by_label("Duration (frames)").fill("49")
+    expect(btn("Apply approved proposal")).to_be_disabled()
+    page.get_by_role("checkbox", name="I approve these scene and shot additions.").check()
+    screenshot("07-director-review-minimum")
+    btn("Apply approved proposal").click()
+    expect(page.get_by_text("Director append", exact=True)).to_be_visible()
+    appended = data(old_shots_path)
+    assert appended[:-1] == old_shots and appended[-1]["duration_frames"] == 49
+    page.locator(".cinematic-episode-row").filter(has_text="Director append").get_by_role("button", name="Storyboard").click()
+    page.locator(".storyboard-shot-direction summary").click()
+    expect(page.locator(".storyboard-shot-direction")).to_contain_text("49 planned frames")
+    expect(page.locator(".storyboard-shot-direction")).to_contain_text("Dialogue: Mina: Hello.")
+    screenshot("08-director-storyboard")
+    btn("Back to shots").click()
+    btn("Director").click()
+    page.get_by_label("Destination").select_option("")
+    page.get_by_label("Story or scene brief").fill("An empty hallway.")
+    btn("Generate proposal").click()
+    expect(page.get_by_label("Shot title")).to_have_value("Opening shot")
+    page.get_by_label("title", exact=True).fill("Director new scene")
+    page.get_by_role("checkbox", name="I approve these scene and shot additions.").check()
+    btn("Apply approved proposal").click()
+    expect(page.get_by_role("heading",name="Director new scene")).to_be_visible()
+    new_scenes = data(scene_path)
+    assert new_scenes[:-1] == old_scenes and new_scenes[-1]["title"] == "Director new scene"
+    assert data(old_shots_path) == appended
+    assert slim(data(layer_keys)) == slim(applied)
+    print("PASS Director cancellation, review edit, explicit approval, append, new scene, and storyboard direction", flush=True)
     assert not errors,errors
     print('PASS reload persistence, 1320x820 and 918x682 rendered screenshots, zero uncaught JS errors',flush=True)
     browser.close()

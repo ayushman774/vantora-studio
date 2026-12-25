@@ -16,7 +16,7 @@ v0.21 Director Agent. Branch `feature/director-agent-v021` starts from the v0.20
 | V021-08 Director workspace UI | COMPLETE | Read-only scoped proposal endpoint, desktop review workspace, and native Windows development-app previews verified. |
 | V021-09 Editable shot proposals and human approval | COMPLETE | Editable drafts, explicit approval, atomic SQLite application with persistent retry receipts, and native append verified. |
 | V021-10 Integration with existing scene, shot, and storyboard APIs | COMPLETE | Existing production and storyboard API lifecycle verified through backend restart. Desktop shot direction panel implemented. Native reopened shot verified; native panel verification remains in V021-11. |
-| V021-11 Regression tests and release verification | NEXT | Final full regression, remaining native checks, packaging, upgrade, CI, and release approval. |
+| V021-11 Regression tests and release verification | IN PROGRESS | Local regression and v0.20 data/API compatibility established. Expanded browser and installed-native acceptance plus v0.20 installer upgrade workflows pending final hosted results. |
 
 ## v0.20 release record
 

@@ -88,3 +88,38 @@ def test_director_shot_works_with_legacy_storyboard_and_animation_after_restart(
         assert reopened.get(layer_url + "/keyframes").json() == [layer_key]
         assert reopened.get(project_url + f"/assets/{asset['id']}/image").content == image.getvalue()
         assert reopened.get(previous_frames).json() == [old_frame]
+
+
+def test_concurrent_approvals_create_only_one_scene(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    settings = Settings(data_root=tmp_path, director_provider="deterministic")
+    engine = build_engine(tmp_path)
+    Base.metadata.create_all(engine)
+    engine.dispose()
+    with TestClient(create_app(settings)) as client:
+        project = created(client, "/api/v1/projects", {"name": "Concurrent"})
+        project_url = f"/api/v1/projects/{project['id']}"
+        season = created(client, project_url + "/seasons", {"number": 1, "title": "Season"})
+        season_url = f"{project_url}/seasons/{season['id']}"
+        episode = created(client, season_url + "/episodes", {"number": 1, "title": "Episode"})
+        scenes_url = f"{season_url}/episodes/{episode['id']}/scenes"
+        request = {
+            "scope": {"project_id": project["id"], "season_id": season["id"], "episode_id": episode["id"]},
+            "destination": {"mode": "new_scene"},
+            "brief": "A quiet opening.",
+        }
+        proposal = client.post("/api/v1/director/proposals", json=request).json()
+        proposal.pop("source")
+        payload = {**proposal, "approved": True, "idempotency_key": "concurrent"}
+        barrier = Barrier(2)
+        def apply():
+            barrier.wait(timeout=5)
+            return client.post("/api/v1/director/apply", json=payload)
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            results = list(workers.map(lambda _: apply(), range(2)))
+        assert [response.status_code for response in results] == [200, 200]
+        assert results[0].json() == results[1].json()
+        assert len(client.get(scenes_url).json()) == 1
+        assert client.post("/api/v1/director/apply", json={**payload, "idempotency_key": "other"}).status_code == 409

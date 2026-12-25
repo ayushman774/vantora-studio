@@ -21,6 +21,7 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | V021-08 | Director workspace | Scoped new-scene and append previews, validation, cancellation, source and direction review, and unchanged production records. |
 | V021-09 | Director approved application | Edits require approval, stale revisions conflict, retries return the same IDs, additions are atomic, original records are intact. |
 | V021-10 | Director-to-storyboard integration | Existing scene, shot, storyboard, frame animation, layer and asset APIs accept approved shots and preserve their records across restart. Shot direction is available in the storyboard. |
+| V021-11 | Director release verification | Legacy API/data/media compatibility, concurrent approval, browser and installed-native review, minimum viewport, restart, clean install and v0.20 upgrade. |
 | QA-09 | Draft editing, preview playback, approval, apply, cancel, conflicts, concurrency, history | Draft preview leaves saved data intact and confirmed apply is atomic |
 | QA-10 | MP4 render, export, playback, transitions, audio synchronization | Output decodes and matches expected timing and layers, including when the render workspace path contains # |
 | QA-11 | Installation, upgrade, window sizing, keyboard focus | Latest build starts and existing data remains usable |
