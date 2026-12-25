@@ -19,6 +19,7 @@ Use [Test results](TEST_RESULTS.md) for dated runs. Each run should record the I
 | V021-06 | Director character placement and action | Local proposals separate labeled placement and action, preserve note order, and stay within field bounds. Model output requires action or a static beat on every shot and supports character-free shots. |
 | V021-07 | Director dialogue and emotional direction | Local proposals retain labeled performance notes in order, preserve silent shots, and keep performance text separate from action, framing, and timing. Model drafts carry editable performance fields. |
 | V021-08 | Director workspace | Scoped new-scene and append previews, validation, cancellation, source and direction review, and unchanged production records. |
+| V021-09 | Director approved application | Edits require approval, stale revisions conflict, retries return the same IDs, additions are atomic, original records are intact. |
 | QA-09 | Draft editing, preview playback, approval, apply, cancel, conflicts, concurrency, history | Draft preview leaves saved data intact and confirmed apply is atomic |
 | QA-10 | MP4 render, export, playback, transitions, audio synchronization | Output decodes and matches expected timing and layers, including when the render workspace path contains # |
 | QA-11 | Installation, upgrade, window sizing, keyboard focus | Latest build starts and existing data remains usable |

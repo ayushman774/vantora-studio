@@ -1,5 +1,9 @@
 # Test results
 
+### 2026-12-25 - Director approval (V021-09)
+
+Windows backend suite 177 passed with one existing SQLAlchemy rollback-test warning. TypeScript and Vite production build passed. New API tests verify explicit approval, atomic rollback, stale revision conflict, duplicate retry response, ordered append, and preservation. Migrated a copy of the native QA database from 0017 to 0018 successfully. Native Tauri development app generated append draft, showed Apply disabled, edited title, selected approval checkbox and applied. Scenes & Shots showed the original 72-frame and edited 48-frame shots. SQLite confirmed the original scene and shot rows were identical, the new shot preserved camera and dialogue, one receipt existed, integrity and foreign-key checks passed. Simultaneous requests, native new-scene apply, interruption and packaged build remain release verification items.
+
 ### Director workspace (V021-08)
 
 Windows backend: 175 tests passed with one existing rollback-test warning. TypeScript and Vite production build passed. Native Windows Tauri development shell serving current Vite source and real FastAPI with a migrated disposable SQLite database: opened an existing project, season and episode, opened Director, observed blank-brief validation, generated an append proposal with 36 frames, camera, dialogue and emotion, discarded it, selected new-scene destination using keyboard and generated a new-scene preview. Reviewed rendered screenshot at default native size. SQLite scene and shot IDs and all non-timestamp fields matched the original fixture, integrity and foreign-key checks passed. Native cancellation during an in-flight request, minimum window size, backend interruption recovery and packaged build still await release verification. Live model remains deferred.

@@ -723,3 +723,9 @@ body,.shell,.main{background:#0b0f14}
 .director-shot-list dd { margin: .15rem 0 0; }
 .director-workspace :focus-visible { outline: 2px solid #92b4ff; outline-offset: 3px; }
 @media (max-width: 1020px) { .director-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.director-edit-fields { border: 0; min-width: 0; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.director-edit-fields .director-shot-list li { display: grid; gap: .65rem; }
+.director-edit-fields .director-scene { display: grid; gap: .65rem; }
+.director-edit-fields .director-approval { display: flex; flex-direction: row; align-items: center; gap: .5rem; }
+.director-edit-fields .director-approval input { width: auto; }

@@ -91,3 +91,44 @@ def test_provider_failure_returns_recoverable_response(client, error, status):
     assert response.status_code == status
     assert response.json() == {"detail": "Director provider error"}
     assert client.get(SCENES).json() == []
+
+
+def test_approved_apply_is_atomic_and_idempotent(client):
+    proposal = client.post(DIRECTOR, json=plan_request(mode="new_scene")).json()
+    proposal.pop("source")
+    proposal["content"]["shots"][0]["title"] = "Edited shot"
+    proposal["content"]["shots"][0]["dialogue"] = "Mina: Hello."
+    payload = {**proposal, "approved": True, "idempotency_key": "review-1"}
+    endpoint = "/api/v1/director/apply"
+    assert client.post(endpoint, json={**payload, "approved": False}).status_code == 422
+    oversized = {**payload, "content": {**payload["content"], "shots": [
+        payload["content"]["shots"][0],
+        {**payload["content"]["shots"][0], "action": "x" * 10000},
+    ]}}
+    assert client.post(endpoint, json=oversized).status_code == 422
+    assert client.get(SCENES).json() == []
+
+    result = client.post(endpoint, json=payload)
+    assert result.status_code == 200, result.text
+    assert client.post(endpoint, json=payload).json() == result.json()
+    assert client.post(endpoint, json={**payload, "idempotency_key": "review-2"}).status_code == 409
+    scenes = client.get(SCENES).json()
+    assert len(scenes) == 1
+    shots = client.get(f"{SCENES}/{scenes[0]['id']}/shots").json()
+    assert len(shots) == 1
+    assert shots[0]["title"] == "Edited shot"
+    assert "Dialogue: Mina: Hello." in shots[0]["action"]
+
+
+def test_append_preserves_existing_shot(client):
+    scene = client.post(SCENES, json={"number": 1, "title": "Existing"}).json()
+    path = f"{SCENES}/{scene['id']}/shots"
+    existing = client.post(path, json={"number": 4, "title": "Existing shot"}).json()
+    proposal = client.post(DIRECTOR, json=plan_request(mode="append_shots", scene_id=scene["id"])).json()
+    proposal.pop("source")
+    endpoint = "/api/v1/director/apply"
+    result = client.post(endpoint, json={**proposal, "approved": True, "idempotency_key": "append"})
+    assert result.status_code == 200, result.text
+    shots = client.get(path).json()
+    assert shots[0] == existing
+    assert shots[1]["number"] == 5

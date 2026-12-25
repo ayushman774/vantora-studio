@@ -43,3 +43,16 @@ export async function generateDirectorProposal(
   }
   return response.json();
 }
+export async function applyDirectorProposal(proposal: DirectorProposal, idempotencyKey: string): Promise<{scene_id: string; shot_ids: string[]}> {
+  const { source: _source, ...reviewed } = proposal;
+  const response = await fetch("http://127.0.0.1:8000/api/v1/director/apply", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...reviewed, approved: true, idempotency_key: idempotencyKey }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(typeof body?.detail === "string" ? body.detail : "Could not save the reviewed proposal. Check the shot fields and retry.");
+  }
+  return response.json();
+}

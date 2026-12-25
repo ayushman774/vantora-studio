@@ -98,3 +98,8 @@ class DirectorApplyRequest(DirectorReviewedPlan):
         if not self.approved:
             raise ValueError("Applying a Director plan requires explicit approval.")
         return self
+
+
+class DirectorApplyResult(DirectorContract):
+    scene_id: Identifier
+    shot_ids: list[Identifier]

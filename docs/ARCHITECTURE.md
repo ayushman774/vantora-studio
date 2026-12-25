@@ -26,4 +26,6 @@ For performance notes, start a line with `Dialogue:` or `Emotion:`. Local drafts
 
 The desktop Director workspace opens from the episode's Scenes & Shots view. The read-only POST /api/v1/director/proposals validates the project hierarchy and snapshots the selected destination before calling the configured planner. The response's scope and revision stay within the application. The review panel displays source and ordered shot directions.
 
+Approved application uses POST /api/v1/director/apply and a SQLite immediate write transaction. A per-episode approval receipt stores the request digest and result IDs in the same transaction. Exact retries return the persisted receipt. A changed destination or reuse of the key with a different request returns a conflict. New records use existing scene and shot numbering and draft statuses. Framing and movement are labeled in the legacy camera field; placement, action, dialogue, and emotion are labeled in the legacy action field. Combined field limits are checked before commit.
+
 Service-level coverage will verify project isolation, read-only generation, revision checks, and atomic application before the workspace is exposed.
